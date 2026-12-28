@@ -13,3 +13,7 @@ env-check/verify.py
 *.log
 .env*
 env-check/stdx/
+!/patrol/
+patrol/*.sqlite3*
+patrol/*.png
+patrol/__pycache__/
