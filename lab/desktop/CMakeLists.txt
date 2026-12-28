@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(ListLab LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+add_executable(ListLab WIN32 main.cpp)
+target_link_libraries(ListLab PRIVATE Qt6::Widgets Qt6::Network)
+if(MSVC)
+  target_compile_options(ListLab PRIVATE /utf-8)
+endif()

@@ -17,3 +17,6 @@ env-check/stdx/
 patrol/*.sqlite3*
 patrol/*.png
 patrol/__pycache__/
+!/lab/
+lab/frame.png
+lab/server/cjpm.toml

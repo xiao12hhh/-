@@ -40,3 +40,49 @@ python patrol/serve.py
 4. 可用已安装 Playwright 和 Edge 的环境运行 `node patrol/test.cjs`，测试会启动并暂停仿真。服务用 Ctrl+C 关闭。数据库保存在本地 patrol/course.sqlite3。
 
 分区按站点横坐标排序，再按数量切分。分区站点不重复，但不同机器狗的实际路径可能交叉，未保证里程均衡。
+
+## 单链表实验 · 仓颉、D3.js 和 Qt
+
+`lab/server/src/list.cj` 用静态链表演示插入和删除，编号 0 表示 NULL。每步序列化一份独立快照，两个客户端分别向同一个仓颉服务请求步骤，播放进度相互独立。初始链表最多 10 个整数，元素范围 -999 至 999，位置从 1 开始。
+
+### 在 Windows 上复现
+
+使用英文路径。将 lab/server 复制到工作目录下的 server，将 lab/web 复制到工作目录下的 web，并将 patrol/ui/d3.min.js 拷贝到该 web 文件夹。使用仓颉 1.2.1、stdx 1.2.1.1，调整 server/cjpm.toml 中 path-option 指向 dynamic/stdx，将该目录和仓颉运行库放入 PATH。下列命令从工作目录执行。
+
+```powershell
+Push-Location server
+cjpm build
+Pop-Location
+.\server\target\release\bin\main.exe
+```
+
+访问 http://127.0.0.1:18749/ 。在另一个已配置 Qt 6、MSVC 和 CMake 的终端从仓库根目录运行以下命令，将 Qt 的 bin 目录加入 PATH。
+
+```powershell
+cmake -S lab/desktop -B build
+cmake --build build --config Release
+.\build\Release\ListLab.exe
+```
+
+使用 Visual Studio 生成器时程序在 Release 目录。NMake 单配置生成器直接输出到 build。
+
+### 检查方法
+
+在 12、24 中间插入 18。第 4 帧中 #1 和 #3 均指向 #2，从 head 还不能访问 18。第 5 帧中 #1 改为指向 #3。回退一步，应恢复第 4 帧。可在网页导出事件 JSON。
+
+服务启动后，在装有 Playwright 和 Edge 的环境运行 `node lab/test.cjs`。Qt 程序传入 `--verify -platform offscreen` 检查插入与回退，退出码 0 表示通过。
+
+### 仓颉配置示例
+
+在工作目录下新建 server/cjpm.toml，按实际位置调整 stdx 相对路径。以下示例假定 stdx 文件夹与 server 平级。
+
+```toml
+[package]
+  cjc-version = "1.2.1"
+  name = "dsdemo"
+  version = "1.0.0"
+  output-type = "executable"
+
+[target.x86_64-w64-mingw32.bin-dependencies]
+path-option = ["../stdx/dynamic/stdx"]
+```
