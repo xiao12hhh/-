@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.20)
+project(check LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Widgets WebSockets)
+add_executable(check main.cpp)
+target_link_libraries(check PRIVATE Qt6::Widgets Qt6::WebSockets)

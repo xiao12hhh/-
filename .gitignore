@@ -1,0 +1,15 @@
+# 仅跟踪显式列出的课设源码目录
+/*
+!/.gitignore
+!/README.md
+!/paintboard/
+!/env-check/
+env-check/verify.py
+**/build/
+**/target/
+*.exe
+*.dll
+*.cjo
+*.log
+.env*
+env-check/stdx/

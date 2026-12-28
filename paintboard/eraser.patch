@@ -1,0 +1,172 @@
+--- a/src/canvas.cj
++++ b/src/canvas.cj
+@@ -181,11 +181,20 @@
+             let localX = x - frame.x
+             let localY = y - frame.y
+             match (model.tool.value) {
++                case ToolMode.Eraser => model.beginErase(localX, localY)
+                 case ToolMode.Brush => model.beginStroke(localX, localY)
+                 case ToolMode.Select => model.selectAt(localX, localY)
+             }
+             return true
+         case UiEvent.MouseMove(x, y) =>
++            if (model.erasing) {
++                if (frame.contains(x, y)) {
++                    model.extendErase(x - frame.x, y - frame.y)
++                } else {
++                    model.leaveEraseArea()
++                }
++                return true
++            }
+             if (model.drawing) {
+                 if (frame.contains(x, y)) {
+                     model.extendStroke(x - frame.x, y - frame.y)
+@@ -198,6 +207,11 @@
+             }
+             false
+         case UiEvent.MouseUp(MouseButton.Left, x, y) =>
++            if (model.erasing) {
++                if (frame.contains(x, y)) { model.extendErase(x - frame.x, y - frame.y) }
++                model.endErase()
++                return true
++            }
+             if (model.drawing) {
+                 let _ = model.endStroke()
+                 return true
+--- a/src/main.cj
++++ b/src/main.cj
+@@ -7,6 +7,7 @@
+ package paint
+ 
+ import cui.*
++import std.env.getCommandLine
+ 
+ foreign {
+     func SetProcessMitigationPolicy(policy: Int32, flags: CPointer<UInt32>, size: UIntNative): Int32
+@@ -14,6 +15,8 @@
+ }
+ 
+ main(): Int64 {
++    let args = getCommandLine()
++    if (args.size == 2 && args[1] == "--check-eraser") { return checkEraser() }
+     // Windows may invoke a legacy global hook while SDL creates its first window.
+     // Apply the policy to this process before entering CUI or initializing COM.
+     let extensionPointDisablePolicy: Int32 = 6
+--- a/src/model.cj
++++ b/src/model.cj
+@@ -33,6 +33,7 @@
+ enum ToolMode {
+     | Brush
+     | Select
++    | Eraser
+ }
+ 
+ /** 一次按下到松开之间的一条自由笔迹。 */
+@@ -370,7 +371,54 @@
+     // 画笔与笔迹
+     // ---------------------------------------------------------------------
+ 
++    var erasing = false
++    private var eraseBefore: ?CanvasSnapshot = None
++    private var eraseLast: ?Point = None
++    private var erased = false
++
++    func beginErase(x: Float32, y: Float32): Unit {
++        endErase()
++        erasing = true
++        eraseBefore = Some(snapshot())
++        extendErase(x, y)
++    }
++
++    func leaveEraseArea(): Unit {
++        eraseLast = None<Point>
++    }
++
++    func extendErase(x: Float32, y: Float32): Unit {
++        if (!erasing) { return }
++        let to = Point(x, y)
++        let fromPoint = eraseLast ?? to
++        eraseLast = Some(to)
++        var i = strokes.size
++        var changed = false
++        while (i > 0) {
++            i = i - 1
++            if (eraserHits(fromPoint, to, strokes[i])) {
++                strokes.remove(at: i)
++                changed = true
++            }
++        }
++        if (changed) {
++            erased = true
++            markChanged()
++        }
++    }
++
++    func endErase(): Unit {
++        if (erased) {
++            if (let Some(before) <- eraseBefore) { recordHistory(before) }
++        }
++        erasing = false
++        erased = false
++        eraseBefore = None<CanvasSnapshot>
++        leaveEraseArea()
++    }
++
+     func setTool(value: ToolMode): Unit {
++        endErase()
+         // 切换工具时结束未完成的手势，避免下一帧仍把移动当作绘画。
+         drawing = false
+         dragMoved = false
+@@ -758,6 +806,7 @@
+     }
+ 
+     func undo(): Unit {
++        endErase()
+         if (undoStack.isEmpty()) {
+             return
+         }
+@@ -772,6 +821,7 @@
+     }
+ 
+     func redo(): Unit {
++        endErase()
+         if (redoStack.isEmpty()) {
+             return
+         }
+--- a/src/sidebar.cj
++++ b/src/sidebar.cj
+@@ -36,6 +36,8 @@
+ 
+                 Divider()
+                 sectionTitle("画笔操作")
++                actionButton("橡皮擦", "board-eraser", {=> model.setTool(ToolMode.Eraser)},
++                    role: eraserRole(model)).flex()
+                 HStack(spacing: 8.vp) {
+                     Tooltip(text: "点击打开自定义颜色") {
+                         Button("", {=> model.openColorPicker()},
+--- a/src/views.cj
++++ b/src/views.cj
+@@ -61,6 +61,7 @@
+ 
+ func brushButtonRole(model: PaintModel): ButtonRole {
+     match (model.tool.value) {
++        case ToolMode.Eraser => ButtonRole.Normal
+         case ToolMode.Brush => ButtonRole.Primary
+         case ToolMode.Select => ButtonRole.Normal
+     }
+@@ -68,6 +69,7 @@
+ 
+ func selectButtonRole(model: PaintModel): ButtonRole {
+     match (model.tool.value) {
++        case ToolMode.Eraser => ButtonRole.Normal
+         case ToolMode.Brush => ButtonRole.Normal
+         case ToolMode.Select => ButtonRole.Primary
+     }
+@@ -75,6 +77,7 @@
+ 
+ func toolHint(model: PaintModel): String {
+     match (model.tool.value) {
++        case ToolMode.Eraser => "橡皮擦：拖动擦除整条笔迹，撤销一次恢复本次擦除。图片和文字保留。"
+         case ToolMode.Brush =>
+             "画笔：按住鼠标左键拖动绘画；颜色与粗细在左侧调整。"
+         case ToolMode.Select =>

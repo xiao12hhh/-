@@ -1,0 +1,8 @@
+[package]
+  cjc-version = "1.2.1"
+  name = "httpcheck"
+  version = "1.0.0"
+  output-type = "executable"
+
+[target.x86_64-w64-mingw32.bin-dependencies]
+path-option = ["../stdx/dynamic/stdx"]
