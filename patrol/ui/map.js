@@ -75,7 +75,7 @@ function render() {
         g.attr('opacity', i === selected ? 1 : 0.74);
         for (const [pts, dash] of [
             [trail, null],
-            [[pos, ...r.path.map(xy)], '5 4']
+            [[pos, ...r.path.map(xy)], '5 4'],
         ]) {
             if (pts.length > 1) {
                 g.append('path')
@@ -128,16 +128,24 @@ function render() {
             selected = fleet.indexOf(r);
             render();
         });
-    cards.each(function (r) {
+    cards.each(function ({
+        id,
+        status,
+        navigation_blocked: blocked,
+        plan_stats: plan,
+        queue,
+        queue_index: queueIndex,
+        battery,
+    }) {
         const card = d3.select(this);
         card.text('');
-        let status = r.status;
-        if (r.navigation_blocked && status === '巡检中') {
-            status = r.plan_stats?.reason === 'budget_exceeded' ? '规划中' : '路径受阻';
+        let displayStatus = status;
+        if (blocked && status === '巡检中') {
+            displayStatus = plan?.reason === 'budget_exceeded' ? '规划中' : '路径受阻';
         }
-        card.append('strong').text(`${r.id} · ${status}`);
-        const target = r.queue[r.queue_index]?.name || '默认路线';
-        card.append('div').text(`目标 ${target}　电量 ${Math.round(r.battery)}%`);
+        card.append('strong').text(`${id} · ${displayStatus}`);
+        const target = queue[queueIndex]?.name || '默认路线';
+        card.append('div').text(`目标 ${target}　电量 ${Math.round(battery)}%`);
     });
     $('hint').textContent = `${active.id} · 深色标记当前目标`;
     d3.select('#queue')

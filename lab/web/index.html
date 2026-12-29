@@ -64,7 +64,7 @@ function draw() {
     if (d.detached) {
         points.set(d.detached, [
             points.get(nodes.get(d.detached).next)[0] - 0.55 * gap,
-            220
+            220,
         ]);
     }
     function edge([x, y], id) {
@@ -143,7 +143,7 @@ for (const [key, fn] of Object.entries({
     prev: () => i - 1,
     next: () => i + 1,
     reset: () => 0,
-    bar: () => Number($('bar').value)
+    bar: () => Number($('bar').value),
 })) {
     $(key)[key === 'bar' ? 'oninput' : 'onclick'] = () => {
         stop();
@@ -183,7 +183,7 @@ async function load(e) {
         const req = [$('mode').value, $('pos').value, $('val').value, raw].join(';');
         const res = await fetch('/list', {
             headers: { 'X-List': req },
-            signal: AbortSignal.timeout(5000)
+            signal: AbortSignal.timeout(5000),
         });
         const s = await res.text();
         if (!s.startsWith('[')) {
