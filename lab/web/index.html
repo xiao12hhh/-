@@ -17,56 +17,190 @@
 <button id="export">导出事件 JSON</button></footer></article>
 <p>沿 head 可访问的值　<span id="result"></span></p></main>
 <script src="/d3.min.js"></script><script>
-const $=id=>document.getElementById(id),svg=d3.select('svg');
-let frames=[],i=0,timer;
-function draw(){
- const f=frames[i],d=f.data,nodes=new Map(d.nodes.map(n=>[n.id,n])),ids=[];
- for(let k=d.head;k;k=nodes.get(k).next)ids.push(k);
- $('result').textContent=ids.map(k=>nodes.get(k).value).concat('NULL').join(' → ');
- $('steps').textContent=f.seq+' / '+frames.length;$('msg').textContent=f.caption;$('op').textContent=f.op;
- $('bar').value=i;$('prev').disabled=i===0;$('next').disabled=i===frames.length-1;
- if($('next').disabled)stop();
- svg.selectAll('*').remove();
- svg.append('defs').append('marker').attr('id','arrow').attr('markerWidth',7).attr('markerHeight',7).attr('refX',6).attr('refY',3).attr('orient','auto').append('path').attr('d','M0,0L6,3L0,6Z').attr('fill','#426773');
- const gap=Math.min(165,1000/(ids.length+1)),left=540-(ids.length+1)*gap/2,w=Math.min(48,gap*.34);
- const points=new Map(ids.concat(0).map((id,j)=>[id,[left+(j+1)*gap,86]]));
- if(d.detached)points.set(d.detached,[points.get(nodes.get(d.detached).next)[0]-.55*gap,220]);
- function edge([x,y],id){
-   const [u,v]=points.get(id),dx=u-x,dy=v-y,t=1-Math.min((w+4)/Math.abs(dx),31/Math.abs(dy));
-   svg.append('line').attr('x1',x).attr('y1',y).attr('x2',x+dx*t).attr('y2',y+dy*t).attr('stroke','#426773').attr('stroke-width',2).attr('marker-end','url(#arrow)');
- }
- function text(x,y,s,color,size=16){svg.append('text').attr('x',x).attr('y',y).attr('fill',color).attr('font-size',size).attr('text-anchor','middle').attr('dominant-baseline','middle').text(s)}
- edge([left+23,86],d.head);text(left,86,'head','#214d54');text(...points.get(0),'NULL','#47636a');
- d.nodes.forEach(n=>edge(points.get(n.id),n.next));
- d.nodes.forEach(n=>{
-   const [x,y]=points.get(n.id),hot=n.id===d.focus||n.id===d.detached,c=hot?'#ad4f0c':'#086858';
-   const g=svg.append('g').attr('data-id',n.id).attr('data-next',n.next);
-   g.append('rect').attr('x',x-w).attr('y',y-26).attr('width',2*w).attr('height',52).attr('rx',10).attr('stroke',c).attr('stroke-width',2).attr('fill',hot?'#ffebd8':'#fff');
-   text(x,y,n.value,c,21);text(x,y+(n.id===d.detached?43:-43),'#'+n.id,c,14)
- });
+const $ = (id) => document.getElementById(id);
+const svg = d3.select('svg');
+let frames = [];
+let i = 0;
+let timer;
+function draw() {
+    const f = frames[i];
+    const d = f.data;
+    const nodes = new Map(d.nodes.map((n) => [n.id, n]));
+    const ids = [];
+    for (let k = d.head; k; k = nodes.get(k).next) {
+        ids.push(k);
+    }
+    $('result').textContent = ids
+        .map((k) => nodes.get(k).value)
+        .concat('NULL')
+        .join(' → ');
+    $('steps').textContent = `${f.seq} / ${frames.length}`;
+    $('msg').textContent = f.caption;
+    $('op').textContent = f.op;
+    $('bar').value = i;
+    $('prev').disabled = i === 0;
+    $('next').disabled = i === frames.length - 1;
+    if ($('next').disabled) {
+        stop();
+    }
+    svg.selectAll('*').remove();
+    svg.append('defs')
+        .append('marker')
+        .attr('id', 'arrow')
+        .attr('markerWidth', 7)
+        .attr('markerHeight', 7)
+        .attr('refX', 6)
+        .attr('refY', 3)
+        .attr('orient', 'auto')
+        .append('path')
+        .attr('d', 'M0,0L6,3L0,6Z')
+        .attr('fill', '#426773');
+    const gap = Math.min(165, 1000 / (ids.length + 1));
+    const left = 540 - ((ids.length + 1) * gap) / 2;
+    const w = Math.min(48, gap * 0.34);
+    const points = new Map(
+        ids.concat(0).map((id, j) => [id, [left + (j + 1) * gap, 86]])
+    );
+    if (d.detached) {
+        points.set(d.detached, [
+            points.get(nodes.get(d.detached).next)[0] - 0.55 * gap,
+            220
+        ]);
+    }
+    function edge([x, y], id) {
+        const [u, v] = points.get(id);
+        const dx = u - x;
+        const dy = v - y;
+        const t = 1 - Math.min((w + 4) / Math.abs(dx), 31 / Math.abs(dy));
+        svg.append('line')
+            .attr('x1', x)
+            .attr('y1', y)
+            .attr('x2', x + dx * t)
+            .attr('y2', y + dy * t)
+            .attr('stroke', '#426773')
+            .attr('stroke-width', 2)
+            .attr('marker-end', 'url(#arrow)');
+    }
+    function text(x, y, s, color, size = 16) {
+        svg.append('text')
+            .attr('x', x)
+            .attr('y', y)
+            .attr('fill', color)
+            .attr('font-size', size)
+            .attr('text-anchor', 'middle')
+            .attr('dominant-baseline', 'middle')
+            .text(s);
+    }
+    edge([left + 23, 86], d.head);
+    text(left, 86, 'head', '#214d54');
+    text(...points.get(0), 'NULL', '#47636a');
+    d.nodes.forEach((n) => edge(points.get(n.id), n.next));
+    d.nodes.forEach((n) => {
+        const [x, y] = points.get(n.id);
+        const hot = n.id === d.focus || n.id === d.detached;
+        const c = hot ? '#ad4f0c' : '#086858';
+        const g = svg.append('g').attr('data-id', n.id).attr('data-next', n.next);
+        g.append('rect')
+            .attr('x', x - w)
+            .attr('y', y - 26)
+            .attr('width', 2 * w)
+            .attr('height', 52)
+            .attr('rx', 10)
+            .attr('stroke', c)
+            .attr('stroke-width', 2)
+            .attr('fill', hot ? '#ffebd8' : '#fff');
+        text(x, y, n.value, c, 21);
+        text(x, y + (n.id === d.detached ? 43 : -43), `#${n.id}`, c, 14);
+    });
 }
-function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
-function start(){if(i===frames.length-1){i=0;draw()}$('play').textContent='暂停';timer=setInterval(()=>{i++;draw()},1200/Number($('speed').value))}
-$('play').onclick=()=>timer?stop():start();
-$('speed').onchange=()=>{if(timer){stop();start()}};
-for(const [key,fn] of Object.entries({prev:()=>i-1,next:()=>i+1,reset:()=>0,bar:()=>+$('bar').value})){
- $(key)[key==='bar'?'oninput':'onclick']=()=>{stop();i=fn();draw()}
+function stop() {
+    clearInterval(timer);
+    timer = null;
+    $('play').textContent = '播放';
 }
-$('mode').onchange=()=>$('val').disabled=$('mode').value==='delete';
-$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(frames,null,2)],{type:'application/json'}));a.download='list-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
-async function load(e){
- e?.preventDefault();stop();frames=[];i=0;svg.selectAll('*').remove();
- document.querySelectorAll('article button,#bar,form button').forEach(b=>b.disabled=true);
- for(const id of ['steps','result','op','msg'])$(id).textContent='';
- try{
-   const raw=$('values').value.trim().replace(/\s*[,，]\s*/g,',');
-   if(raw&&!/^-?\d+(,-?\d+)*$/.test(raw))throw Error('请用逗号分隔整数');
-   const req=[$('mode').value,$('pos').value,$('val').value,raw].join(';');
-   const res=await fetch('/list',{headers:{'X-List':req},signal:AbortSignal.timeout(5000)});
-   const s=await res.text();if(!s.startsWith('['))throw Error(s);
-   frames=JSON.parse(s);$('bar').max=frames.length-1;
-   document.querySelectorAll('article button,#bar').forEach(b=>b.disabled=false);draw();
- }catch(err){$('msg').textContent=err.message}finally{document.querySelector('form button').disabled=false}
+function start() {
+    if (i === frames.length - 1) {
+        i = 0;
+        draw();
+    }
+    $('play').textContent = '暂停';
+    timer = setInterval(
+        () => {
+            i++;
+            draw();
+        },
+        1200 / Number($('speed').value)
+    );
 }
-document.querySelector('form').onsubmit=load;load();
+$('play').onclick = () => (timer ? stop() : start());
+$('speed').onchange = () => {
+    if (timer) {
+        stop();
+        start();
+    }
+};
+for (const [key, fn] of Object.entries({
+    prev: () => i - 1,
+    next: () => i + 1,
+    reset: () => 0,
+    bar: () => Number($('bar').value)
+})) {
+    $(key)[key === 'bar' ? 'oninput' : 'onclick'] = () => {
+        stop();
+        i = fn();
+        draw();
+    };
+}
+$('mode').onchange = () => ($('val').disabled = $('mode').value === 'delete');
+$('export').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(frames, null, 2)], { type: 'application/json' })
+    );
+    a.download = 'list-events.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+async function load(e) {
+    e?.preventDefault();
+    stop();
+    frames = [];
+    i = 0;
+    svg.selectAll('*').remove();
+    document
+        .querySelectorAll('article button,#bar,form button')
+        .forEach((b) => (b.disabled = true));
+    for (const id of ['steps', 'result', 'op', 'msg']) {
+        $(id).textContent = '';
+    }
+    try {
+        const raw = $('values')
+            .value.trim()
+            .replace(/\s*[,，]\s*/g, ',');
+        if (raw && !/^-?\d+(?:,-?\d+)*$/.test(raw)) {
+            throw Error('请用逗号分隔整数');
+        }
+        const req = [$('mode').value, $('pos').value, $('val').value, raw].join(';');
+        const res = await fetch('/list', {
+            headers: { 'X-List': req },
+            signal: AbortSignal.timeout(5000)
+        });
+        const s = await res.text();
+        if (!s.startsWith('[')) {
+            throw Error(s);
+        }
+        frames = JSON.parse(s);
+        $('bar').max = frames.length - 1;
+        document
+            .querySelectorAll('article button,#bar')
+            .forEach((b) => (b.disabled = false));
+        draw();
+    } catch (err) {
+        $('msg').textContent = err.message;
+    } finally {
+        document.querySelector('form button').disabled = false;
+    }
+}
+document.querySelector('form').onsubmit = load;
+load();
 </script></html>
