@@ -1,6 +1,6 @@
 # 数据结构课程设计
 
-个人实践记录。当前包含仓颉画板的橡皮擦扩展，以及 Qt 和仓颉 HTTP 环境自检。
+个人实践记录。包含七种算法的网页与 Qt 可视化、校园巡检、仓颉画板的橡皮擦扩展，以及 Qt 和仓颉 HTTP 环境自检。
 
 ## 画板扩展
 
@@ -41,7 +41,11 @@ python patrol/serve.py
 
 分区按站点横坐标排序，再按数量切分。分区站点不重复，但不同机器狗的实际路径可能交叉，未保证里程均衡。
 
-## 单链表实验 · 仓颉、D3.js 和 Qt
+## 七算法实验 · 仓颉、D3.js 和 Qt
+
+两个客户端均支持单链表、双向链表、栈、双端队列、哈希表、快速排序和堆排序，共 17 种操作。切换算法会载入示例，修改输入后点击「生成步骤」。支持单步回退、播放、调速和导出事件 JSON。参见[验收练习](lab/验收练习.md)。
+
+链表以外的算法在 `lab/server/src/algorithms.cj` 中实现。栈和双端队列容量为 10。哈希表按集合处理键，用链地址法处理冲突。快速排序选区间首项为基准，堆排序使用大顶堆。数组下标从 0 开始。
 
 `lab/server/src/list.cj` 用静态链表演示插入和删除，编号 0 表示 NULL。每步序列化一份独立快照，两个客户端分别向同一个仓颉服务请求步骤，播放进度相互独立。初始链表最多 10 个整数，元素范围 -999 至 999，位置从 1 开始。
 
@@ -56,7 +60,7 @@ Pop-Location
 .\server\target\release\bin\main.exe
 ```
 
-访问 http://127.0.0.1:18749/ 。在另一个已配置 Qt 6、MSVC 和 CMake 的终端从仓库根目录运行以下命令，将 Qt 的 bin 目录加入 PATH。
+访问 http://127.0.0.1:18750/ 。在另一个已配置 Qt 6、MSVC 和 CMake 的终端从仓库根目录运行以下命令，将 Qt 的 bin 目录加入 PATH。
 
 ```powershell
 cmake -S lab/desktop -B build
@@ -70,7 +74,7 @@ cmake --build build --config Release
 
 在 12、24 中间插入 18。第 4 帧中 #1 和 #3 均指向 #2，从 head 还不能访问 18。第 5 帧中 #1 改为指向 #3。回退一步，应恢复第 4 帧。可在网页导出事件 JSON。
 
-服务启动后，在装有 Playwright 和 Edge 的环境运行 `node lab/test.cjs`。Qt 程序传入 `--verify -platform offscreen` 检查插入与回退，退出码 0 表示通过。
+服务启动后运行 `node lab/check.cjs` 检验算法。装有 Playwright 和 Edge 时，运行 `node lab/test.cjs` 检查单链表，再运行 `node lab/webtest.cjs` 检查七种算法的网页操作。Qt 程序传入 `--verify` 在隐藏窗口检查，退出码 0 表示通过。
 
 ### 仓颉配置示例
 

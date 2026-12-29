@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const url='http://127.0.0.1:18749/';
+const url='http://127.0.0.1:18750/';
 async function check(){
  const b=await chromium.launch({channel:'msedge',headless:true});
  try{

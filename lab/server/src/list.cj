@@ -6,6 +6,7 @@ import std.convert.*
 class Cell {
     let value: Int64
     var next: Int64 = 0
+    var prev: Int64 = 0
     var live = true
     init(v: Int64) { value = v }
 }
@@ -13,6 +14,8 @@ class Cell {
 class Trace {
     let cells = ArrayList<Cell>()
     var head: Int64 = 0
+    var tail: Int64 = 0
+    var doubly = false
     var seq: Int64 = 0
     var frames = ""
     init() { cells.add(Cell(0)) }
@@ -27,24 +30,29 @@ class Trace {
             let n = cells[i]
             if (!n.live) { continue }
             if (nodes.size > 0) { nodes += "," }
-            nodes += "{\"id\":${i},\"value\":${n.value},\"next\":${n.next}}"
+            nodes += "{\"id\":${i},\"value\":${n.value},\"next\":${n.next},\"prev\":${n.prev}}"
         }
         if (seq > 0) { frames += "," }
         seq += 1
-        let data = "{\"head\":${head},\"nodes\":[${nodes}],\"focus\":${focus},\"detached\":${detached}}"
+        let kind = if (doubly) { "double" } else { "single" }
+        let data = "{\"kind\":\"${kind}\",\"head\":${head},\"tail\":${tail},\"nodes\":[${nodes}],\"focus\":${focus},\"detached\":${detached}}"
         frames += "{\"seq\":${seq},\"op\":\"${op}\",\"caption\":\"${caption}\",\"data\":${data}}"
     }
 
     func run(raw: String): String {
         let args = raw.split(";")
-        if (args.size != 4 || (args[0] != "insert" && args[0] != "delete")) { return "参数错误" }
-        let insert = args[0] == "insert"
+        doubly = args[0] == "dinsert" || args[0] == "ddelete"
+        let insert = args[0] == "insert" || args[0] == "dinsert"
         if (args[3].size > 0) {
             for (part in args[3].split(",")) {
                 let v = Int64.tryParse(part) ?? 1000
                 if (v < -999 || v > 999 || cells.size > 10) { return "请输入最多 10 个整数，范围为 -999 到 999" }
                 link(cells.size - 1, cells.size)
                 cells.add(Cell(v))
+                if (doubly) {
+                    cells[cells.size - 1].prev = tail
+                    tail = cells.size - 1
+                }
             }
         }
         let pos = Int64.tryParse(args[1]) ?? 0
@@ -67,16 +75,35 @@ class Trace {
             cells[id].next = cur
             let target = if (cur == 0) { "NULL" } else { "#${cur}" }
             step("link", "① 新结点.next → ${target}，原链保持不变", id, id)
+            if (doubly) {
+                cells[id].prev = prev
+                step("link", "② 写入新结点的前驱，编号 0 表示空指针", id, id)
+            }
             link(prev, id)
-            step("link", "② ${field} → #${id}，新结点接入链表", prev, 0)
+            step("link", "${field} → #${id}，新结点接入正向链", prev, 0)
+            if (doubly) {
+                if (cur == 0) { tail = id } else { cells[cur].prev = id }
+                step("link", "更新后继的前驱或尾指针，反向链已接通", id, 0)
+            }
         } else {
             step("select", "选中待删除结点 #${cur}，保留它的后继", cur, 0)
             link(prev, cells[cur].next)
             step("unlink", "${field} 跳过 #${cur}，接续原后继", prev, cur)
+            if (doubly) {
+                let right = cells[cur].next
+                if (right == 0) { tail = prev } else { cells[right].prev = prev }
+                step("unlink", "反向链跳过 #${cur}，随后释放该结点", right, cur)
+            }
             cells[cur].live = false
+        }
+        if (doubly) {
+            var back = tail
+            while (back != 0) {
+                step("visit", "从尾部逆向核对 #${back}，值为 ${cells[back].value}", back, 0)
+                back = cells[back].prev
+            }
         }
         step("complete", "操作完成，沿 head 检查结点顺序", -1, 0)
         return "[" + frames + "]"
     }
 }
-

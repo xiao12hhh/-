@@ -1,40 +1,353 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>单链表 · 算法实验室</title>
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据结构实验室 · 步骤回放</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#15393c;font:16px/1.6 "Microsoft YaHei",sans-serif}header{background:#113739;color:white;padding:18px 6%;letter-spacing:1px}main{width:90%;max-width:1160px;margin:28px auto}h1{font-size:32px;margin:0}h2{font-size:17px;margin:0}small,label{font-size:14px;color:#476667}section,form,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}article,form{background:white;border:1px solid #dbe6e4;border-radius:16px;margin-top:20px;padding:22px}form{align-items:end}input,select,button{font:inherit;color:inherit;border:1px solid #bed1cf;border-radius:8px;background:white;padding:9px 15px}label input,label select{display:block;margin-top:5px;color:#16383a;width:100%}label:first-child{flex:1;min-width:190px}input[type=number]{width:110px}button{cursor:pointer}button:hover{background:#e6f4ef}button:disabled{opacity:.45;cursor:default}button[type=submit],#play{background:#086d5c;color:white;border-color:#086d5c}svg{display:block;width:100%;min-width:720px;background:radial-gradient(#d9e7e4 1px,transparent 1px) 0 0/19px 19px}figure{overflow:auto;margin:14px 0;border-radius:10px;background:#f4f9f7}#bar{width:100%;padding:0;accent-color:#087667;margin:16px 0 20px}#op{font:15px monospace;background:#ddf3eb;color:#096550;padding:4px 11px;border-radius:5px}#msg{flex:1}#steps{font-variant-numeric:tabular-nums}#result{font-family:monospace;font-size:16px}#export{font-size:14px}p{font-size:14px;color:#526d6d}nav{justify-content:start}
+*{box-sizing:border-box}body{margin:0;background:#eff4f6;color:#142f42;font:15px/1.5 "Microsoft YaHei",sans-serif}
+header{background:#112f41;color:white}main,header>div{width:min(1190px,94%);margin:auto}
+header>div,section,nav,footer,form,.event{display:flex;align-items:center;gap:10px}header>div{height:66px;font-size:20px;font-weight:700}
+header i{position:relative;width:30px;height:26px;background:linear-gradient(30deg,transparent 45%,#6ee7ce 45% 55%,transparent 55%);border-left:6px solid #6ee7ce;border-right:6px solid #6ee7ce}
+header small{margin-left:auto;color:#a9c6d1;font:14px Consolas,monospace}nav{margin:21px 0;overflow:auto}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #cad8de;border-radius:8px;padding:9px 16px;cursor:pointer}
+button:hover{border-color:#008474;color:#007564}button:disabled{opacity:.5;cursor:default}
+nav button{flex:1;white-space:nowrap;border:0;background:transparent;font-weight:bold;padding:12px 9px}
+nav button.active,button.primary{background:#00786f;color:white;border-color:#00786f}nav span{margin-right:9px;opacity:.75;font:14px Consolas}
+article{border:1px solid #dbe4e9;border-radius:16px;box-shadow:0 6px 24px #103f5110;background:white;padding:22px 27px}
+section{justify-content:space-between;flex-wrap:wrap}h1{margin:0;font-size:24px}small,label,.muted{color:#526e7c;font-size:14px}
+form{align-items:flex-end;flex-wrap:wrap;margin:16px 0}label:first-child{flex:1;min-width:215px}label input,label select{display:block;margin-top:5px;color:#132f42;width:100%;font-size:15px}
+input{cursor:text}input[type=number]{width:105px}#mode{min-width:138px}
+figure{background:radial-gradient(#d7e4eb 0.8px,transparent 1px) 0 0/17px 17px,#f7fafc;border-radius:12px;margin:0;overflow:auto}
+svg{display:block;width:100%;min-width:760px}svg text{font-family:"Microsoft YaHei",sans-serif;font-weight:600}
+.event{margin-top:14px;min-height:38px}#op{font:bold 15px Consolas;background:#dcf5ef;color:#07655f;padding:6px 12px;border-radius:6px}
+#msg{flex:1;font-size:16px}#steps{font:16px Consolas}#bar{width:100%;margin:10px 0 16px;accent-color:#00786f;cursor:pointer}
+footer{flex-wrap:wrap}#export{margin-left:auto}#result{font:16px Consolas,"Microsoft YaHei";color:#00786f}p{line-height:1.8}#play{min-width:92px}
+@media(max-width:700px){article{padding:12px}header small{display:none}nav{margin:10px 0}button{padding:8px}#msg{font-size:14px}figure svg{min-width:650px}}
 </style>
-<header>数据结构实验室　 /　 01　线性结构</header>
-<main><section><h1>单链表</h1><small>仓颉内核　·　D3.js 回放</small></section>
-<form><label>初始链表（逗号分隔，留空为空表）<input id="values" value="12,24" maxlength="80"></label>
-<label>操作<select id="mode"><option value="insert">插入</option><option value="delete">删除</option></select></label>
-<label>位置（从 1 起）<input type="number" id="pos" value="2" min="1" max="11" required></label>
-<label>结点值<input type="number" id="val" value="18" min="-999" max="999" required></label><button type="submit">生成步骤</button></form>
-<article><section><h2>指针关系</h2><small>橙色表示当前操作　·　# 为结点编号</small></section>
-<figure><svg viewBox="0 0 1080 280" aria-label="单链表指针图"></svg></figure>
-<section aria-live="polite"><span id="op"></span><b id="msg"></b><span id="steps"></span></section>
-<input id="bar" type="range" min="0" value="0" aria-label="跳转步骤">
-<footer><nav><button id="reset">重置</button><button id="prev">上一步</button><button id="play">播放</button><button id="next">下一步</button>
-<select id="speed" aria-label="倍速"><option>0.5</option><option selected>1</option><option>2</option></select>倍速</nav>
+<header><div><i></i>数据结构实验室<small>CANGJIE　/　D3.JS　　01 — 07</small></div></header>
+<main><nav aria-label="算法"></nav><article>
+<section><h1></h1><small id="tip"></small></section>
+<form>
+<label>初始数据 · 逗号分隔，最多 10 个整数<input id="values" maxlength="80" placeholder="允许空结构，排序至少一个数"></label>
+<label>操作<select id="mode"></select></label>
+<label>位置（从 1 起）<input id="pos" type="number" min="1" max="11" required></label>
+<label>数值<input id="val" type="number" min="-999" max="999" required></label>
+<button type="submit" class="primary">生成步骤</button></form>
+<figure><svg viewBox="0 0 1080 358" aria-label="算法状态图"></svg></figure>
+<div class="event" aria-live="polite"><span id="op"></span><b id="msg"></b><span id="steps"></span></div>
+<input type="range" id="bar" min="0" value="0" aria-label="跳转步骤">
+<footer><button id="reset">重置</button><button id="prev">上一步</button><button id="play" class="primary">播放</button><button id="next">下一步</button>
+<select id="speed" aria-label="倍速"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
 <button id="export">导出事件 JSON</button></footer></article>
-<p>沿 head 可访问的值　<span id="result"></span></p></main>
-<script src="/d3.min.js"></script><script>
+<p class="muted">当前结构　<span id="result"></span></p></main>
+<script src="/d3.min.js"></script>
+<script>
+const catalog = [
+    ['单链表', 'single', '12,24', 18, 'insert 插入', 'delete 删除'],
+    ['双向链表', 'double', '12,24', 18, 'dinsert 插入', 'ddelete 删除'],
+    ['栈', 'stack', '12,24,36', 48, 'push 入栈', 'pop 出栈', 'drain 全部弹出'],
+    [
+        '双端队列',
+        'deque',
+        '8,16,32',
+        42,
+        'alternate 交替进出',
+        'frontIn 队首入队',
+        'backIn 队尾入队',
+        'frontOut 队首出队',
+        'backOut 队尾出队',
+    ],
+    ['哈希表', 'hash', '12,7,17,8,4', 23, 'put 插入', 'find 查找', 'erase 删除'],
+    ['快速排序', 'quick', '42,18,76,5,31,64,90,27', 0, 'quick 升序排列'],
+    ['堆排序', 'heap', '18,42,9,67,34,51,26,12', 0, 'heap 升序排列'],
+];
+const hints = [
+    '沿 head 读取 · 橙色为当前操作',
+    '绿色 next 向右 · 蓝色 prev 向左 · 0 表示空指针',
+    '后进先出 · 容量 10',
+    '从左至右为逻辑顺序 · 容量 10',
+    '链地址法 · 不重复插入 · 装填因子超过 1 前扩容',
+    '首元素作基准 · 紫色为基准 · 橙色为指针',
+    '大顶堆 · 数组与树同步 · 绿色为有序区',
+];
 const $ = (id) => document.getElementById(id);
 const svg = d3.select('svg');
+const ink = '#1c4055';
+const green = '#057960';
+const blue = '#3665ab';
+const hot = '#b64b09';
+const purple = '#7253af';
+const muted = '#658292';
+const palette = {
+    normal: ['#ffffff', '#92b6bf', ink],
+    active: ['#ffecd5', '#dc7526', hot],
+    done: ['#d6f5ea', '#18a17e', green],
+    pivot: ['#ece5fc', purple, purple],
+    empty: ['#edf3f6', '#d7e3e8', muted],
+};
 let frames = [];
+let page = 0;
 let i = 0;
-let timer;
-function draw() {
-    const f = frames[i];
-    const d = f.data;
+let timer = null;
+let generation = 0;
+function text(x, y, label, color = ink, size = 16) {
+    svg.append('text')
+        .attr('x', x)
+        .attr('y', y)
+        .attr('text-anchor', 'middle')
+        .attr('dominant-baseline', 'central')
+        .attr('fill', color)
+        .attr('font-size', size)
+        .text(label);
+}
+function box(x, y, w, h, label, type = 'normal', size = 20) {
+    const [bg, line, fg] = palette[type];
+    const g = svg.append('g');
+    g.append('rect')
+        .attr('x', x - w / 2)
+        .attr('y', y - h / 2)
+        .attr('width', w)
+        .attr('height', h)
+        .attr('rx', Math.min(9, h / 2))
+        .attr('stroke', line)
+        .attr('stroke-width', 1.6)
+        .attr('fill', bg);
+    if (label !== '') {
+        text(x, y, label, fg, size);
+    }
+    return g;
+}
+function line(x, y, u, v, c = muted, width = 2) {
+    svg.append('line')
+        .attr('x1', x)
+        .attr('y1', y)
+        .attr('x2', u)
+        .attr('y2', v)
+        .attr('stroke', c)
+        .attr('stroke-width', width);
+}
+function arrow(x, y, u, v, c) {
+    line(x, y, u, v, c);
+    const angle = Math.atan2(v - y, u - x);
+    for (const t of [angle - 0.5, angle + 0.5]) {
+        line(u, v, u - 8 * Math.cos(t), v - 8 * Math.sin(t), c);
+    }
+}
+function links(d) {
     const nodes = new Map(d.nodes.map((n) => [n.id, n]));
     const ids = [];
-    for (let k = d.head; k; k = nodes.get(k).next) {
-        ids.push(k);
+    for (let id = d.head; id; id = nodes.get(id).next) {
+        ids.push(id);
     }
-    $('result').textContent = ids
+    const both = d.kind === 'double';
+    const gap = Math.min(157, 1030 / (ids.length + 2));
+    const left = 540 - ((ids.length + 1) * gap) / 2;
+    const w = Math.min(88, gap * 0.66);
+    const coords = new Map(ids.map((id, k) => [id, [left + (k + 1) * gap, 141]]));
+    coords.set(0, [1080 - left, 141]);
+    if (d.detached) {
+        const next = nodes.get(d.detached).next;
+        coords.set(d.detached, [coords.get(next)[0] - gap / 2, 272]);
+    }
+    text(left, 141, both ? 'NULL' : 'head', muted);
+    text(1080 - left, 141, 'NULL', muted);
+    if (!both) {
+        arrow(left + 26, 141, coords.get(d.head)[0] - w / 2, 141, green);
+    }
+    if (both) {
+        text(540, 28, `head → #${d.head}        tail → #${d.tail}`, ink, 18);
+    }
+    function pointer(id, to, back) {
+        const [x, y] = coords.get(id);
+        const [u, v] = back && !to ? [left, 141] : coords.get(to);
+        const color = back ? blue : green;
+        const dir = back ? -1 : 1;
+        const offset = both ? -dir * 9 : 0;
+        if (y !== v) {
+            const sign = Math.sign(v - y);
+            arrow(x, y + sign * 23, u, v - sign * 23, color);
+        } else if (Math.abs(u - x) > gap * 1.2) {
+            const bend = y + dir * 66;
+            const startX = x + dir * 18;
+            const endX = u - dir * 18;
+            line(startX, y, startX, bend, color);
+            line(startX, bend, endX, bend, color);
+            arrow(endX, bend, endX, y + dir * 24, color);
+        } else {
+            arrow(
+                x + (dir * w) / 2,
+                y + offset,
+                u - dir * (to ? w / 2 : 25),
+                v + offset,
+                color
+            );
+        }
+    }
+    for (const n of d.nodes) {
+        pointer(n.id, n.next, false);
+        if (both) {
+            pointer(n.id, n.prev, true);
+        }
+    }
+    for (const n of d.nodes) {
+        const [x, y] = coords.get(n.id);
+        const active = n.id === d.focus || n.id === d.detached;
+        box(x, y, w, 46, n.value, active ? 'active' : 'normal', 18)
+            .attr('data-id', n.id)
+            .attr('data-next', n.next)
+            .attr('data-prev', n.prev);
+        text(x, y - 39, `#${n.id}`, active ? hot : muted, 14);
+        if (both) {
+            text(x, y + 39, `${n.prev} ‹ › ${n.next}`, blue, 13);
+        }
+    }
+    return ids
         .map((k) => nodes.get(k).value)
         .concat('NULL')
         .join(' → ');
-    $('steps').textContent = `${f.seq} / ${frames.length}`;
+}
+function arrays(d, op) {
+    const a = d.a;
+    const n = a.length;
+    const heap = d.kind === 'heap';
+    const quick = d.kind === 'quick';
+    const count = heap || quick ? n : d.cap;
+    const gap = Math.min(119, 980 / count);
+    const x = (k) => 540 + (k - (count - 1) / 2) * gap;
+    const y = heap ? 58 : quick ? 100 : 173;
+    const type = (k) => {
+        if (k === d.pivot) {
+            return 'pivot';
+        }
+        if (k === d.i || k === d.j) {
+            return 'active';
+        }
+        if ((heap && k >= d.heapSize) || (quick && op === 'complete')) {
+            return 'done';
+        }
+        return k >= n ? 'empty' : 'normal';
+    };
+    const stats = `比较 ${d.compares}     交换 ${d.swaps}`;
+    for (let k = 0; k < count; k++) {
+        box(x(k), y, gap - 12, 46, a[k] ?? '', type(k)).attr('data-index', k);
+        text(x(k), y - 36, k, muted, 13);
+    }
+    if (heap) {
+        const pos = (k) => {
+            const level = Math.floor(Math.log2(k + 1));
+            const columns = 2 ** level;
+            return [540 + ((k + 1.5 - columns) / columns - 0.5) * 936, 131 + level * 57];
+        };
+        for (let k = 1; k < d.heapSize; k++) {
+            const parent = Math.floor((k - 1) / 2);
+            const highlight = [d.i, d.j].includes(k) && [d.i, d.j].includes(parent);
+            line(...pos(parent), ...pos(k), highlight ? hot : '#9db7c3', highlight ? 3 : 2);
+        }
+        for (let k = 0; k < d.heapSize; k++) {
+            box(...pos(k), 60, 35, a[k], type(k), 17);
+        }
+        text(540, 338, `堆大小 ${d.heapSize}     有序区 ${n - d.heapSize}     ${stats}`);
+        if (!d.heapSize) {
+            text(540, 201, '全部元素已归位', green, 24);
+        }
+    } else if (quick) {
+        text(
+            540,
+            23,
+            `${stats}     递归深度 ${d.ranges.length}     基准 ${a[d.pivot] ?? '—'}`
+        );
+        if (d.i >= 0) {
+            text(x(d.i), 144, d.i === d.j ? 'i = j' : 'i', hot);
+            if (d.i !== d.j) {
+                text(x(d.j), 144, 'j', hot);
+            }
+            box((x(d.i) + x(d.j)) / 2, 163, (d.j - d.i + 1) * gap - 14, 5, '', 'active');
+        }
+        d.ranges.forEach(([lo, hi], level) => {
+            const cy = 186 + level * 19;
+            box(
+                (x(lo) + x(hi)) / 2,
+                cy,
+                (hi - lo + 1) * gap - 12,
+                16,
+                `L${level + 1}   [${lo}, ${hi}]`,
+                level + 1 === d.ranges.length ? 'pivot' : 'empty',
+                12
+            );
+        });
+        if (!d.ranges.length) {
+            text(
+                540,
+                224,
+                op === 'complete' ? '所有分区已完成' : '准备进行第一次分区',
+                green,
+                21
+            );
+        }
+    } else {
+        const stack = d.kind === 'stack';
+        text(
+            540,
+            62,
+            `${stack ? '栈底 → 栈顶' : '队首 ⇄ 队尾'}      长度 ${n} / ${d.cap}`,
+            ink,
+            20
+        );
+        if (n) {
+            text(x(0), 222, stack ? '栈底' : '队首', green);
+            text(x(n - 1), 110, stack ? '栈顶' : '队尾', hot);
+            if (stack) {
+                arrow(x(n - 1), 121, x(n - 1), 145, hot);
+            }
+        } else {
+            text(540, 229, stack ? '空栈' : '空队列', hot);
+        }
+        text(540, 297, stack ? '后进先出  /  LIFO' : '左右两端均可插入或移除', muted);
+    }
+    return a.join('  ·  ') || '空';
+}
+function hash(d) {
+    const gap = Math.min(166, 1020 / d.cap);
+    const x = (b) => 540 + (b - (d.cap - 1) / 2) * gap;
+    const chains = Array(d.cap).fill(0);
+    text(
+        540,
+        24,
+        `h(k) = k mod ${d.cap}     装填因子 α = ${d.a.length} / ${d.cap} = ${(d.a.length / d.cap).toFixed(2)}     当前键 ${d.bucket < 0 ? '—' : d.key}`
+    );
+    for (let b = 0; b < d.cap; b++) {
+        box(x(b), 62, 77, 32, `桶 ${b}`, b === d.bucket ? 'active' : 'empty', 15);
+    }
+    d.a.forEach((v, k) => {
+        const b = ((v % d.cap) + d.cap) % d.cap;
+        const y = 99 + chains[b]++ * 24;
+        line(x(b), y - 21, x(b), y - 10, green);
+        box(x(b), y, 67, 20, v, k === d.i ? 'active' : 'normal', 14);
+    });
+    return d.a.join('  ·  ') || '空';
+}
+function stop() {
+    clearInterval(timer);
+    timer = null;
+    $('play').textContent = '播放';
+}
+function draw() {
+    const f = frames[i];
+    if (!f) {
+        return;
+    }
+    svg.selectAll('*').remove();
+    const d = f.data;
+    let result;
+    if (d.nodes) {
+        result = links(d);
+    } else if (d.kind === 'hash') {
+        result = hash(d);
+    } else {
+        result = arrays(d, f.op);
+    }
+    $('result').textContent = result;
+    $('steps').textContent = `${i + 1} / ${frames.length}`;
     $('msg').textContent = f.caption;
     $('op').textContent = f.op;
     $('bar').value = i;
@@ -43,80 +356,6 @@ function draw() {
     if ($('next').disabled) {
         stop();
     }
-    svg.selectAll('*').remove();
-    svg.append('defs')
-        .append('marker')
-        .attr('id', 'arrow')
-        .attr('markerWidth', 7)
-        .attr('markerHeight', 7)
-        .attr('refX', 6)
-        .attr('refY', 3)
-        .attr('orient', 'auto')
-        .append('path')
-        .attr('d', 'M0,0L6,3L0,6Z')
-        .attr('fill', '#426773');
-    const gap = Math.min(165, 1000 / (ids.length + 1));
-    const left = 540 - ((ids.length + 1) * gap) / 2;
-    const w = Math.min(48, gap * 0.34);
-    const points = new Map(
-        ids.concat(0).map((id, j) => [id, [left + (j + 1) * gap, 86]])
-    );
-    if (d.detached) {
-        points.set(d.detached, [
-            points.get(nodes.get(d.detached).next)[0] - 0.55 * gap,
-            220,
-        ]);
-    }
-    function edge([x, y], id) {
-        const [u, v] = points.get(id);
-        const dx = u - x;
-        const dy = v - y;
-        const t = 1 - Math.min((w + 4) / Math.abs(dx), 31 / Math.abs(dy));
-        svg.append('line')
-            .attr('x1', x)
-            .attr('y1', y)
-            .attr('x2', x + dx * t)
-            .attr('y2', y + dy * t)
-            .attr('stroke', '#426773')
-            .attr('stroke-width', 2)
-            .attr('marker-end', 'url(#arrow)');
-    }
-    function text(x, y, s, color, size = 16) {
-        svg.append('text')
-            .attr('x', x)
-            .attr('y', y)
-            .attr('fill', color)
-            .attr('font-size', size)
-            .attr('text-anchor', 'middle')
-            .attr('dominant-baseline', 'middle')
-            .text(s);
-    }
-    edge([left + 23, 86], d.head);
-    text(left, 86, 'head', '#214d54');
-    text(...points.get(0), 'NULL', '#47636a');
-    d.nodes.forEach((n) => edge(points.get(n.id), n.next));
-    d.nodes.forEach((n) => {
-        const [x, y] = points.get(n.id);
-        const hot = n.id === d.focus || n.id === d.detached;
-        const c = hot ? '#ad4f0c' : '#086858';
-        const g = svg.append('g').attr('data-id', n.id).attr('data-next', n.next);
-        g.append('rect')
-            .attr('x', x - w)
-            .attr('y', y - 26)
-            .attr('width', 2 * w)
-            .attr('height', 52)
-            .attr('rx', 10)
-            .attr('stroke', c)
-            .attr('stroke-width', 2)
-            .attr('fill', hot ? '#ffebd8' : '#fff');
-        text(x, y, n.value, c, 21);
-        text(x, y + (n.id === d.detached ? 43 : -43), `#${n.id}`, c, 14);
-    });
-}
-function stop() {
-    clearInterval(timer);
-    timer = null;
-    $('play').textContent = '播放';
 }
 function start() {
     if (i === frames.length - 1) {
@@ -139,37 +378,56 @@ $('speed').onchange = () => {
         start();
     }
 };
-for (const [key, fn] of Object.entries({
+for (const [id, fn] of Object.entries({
     prev: () => i - 1,
     next: () => i + 1,
     reset: () => 0,
     bar: () => Number($('bar').value),
 })) {
-    $(key)[key === 'bar' ? 'oninput' : 'onclick'] = () => {
+    $(id)[id === 'bar' ? 'oninput' : 'onclick'] = () => {
         stop();
         i = fn();
         draw();
     };
 }
-$('mode').onchange = () => ($('val').disabled = $('mode').value === 'delete');
 $('export').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
         new Blob([JSON.stringify(frames, null, 2)], { type: 'application/json' })
     );
-    a.download = 'list-events.json';
+    a.download = `${catalog[page][1]}-events.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
+function options() {
+    const needs = [
+        'insert',
+        'dinsert',
+        'push',
+        'frontIn',
+        'backIn',
+        'alternate',
+        'put',
+        'find',
+        'erase',
+    ].includes($('mode').value);
+    $('val').disabled = !needs;
+    $('val').parentElement.hidden = !needs;
+    $('pos').disabled = page > 1;
+    $('pos').parentElement.hidden = page > 1;
+}
+$('mode').onchange = options;
 async function load(e) {
     e?.preventDefault();
+    const token = ++generation;
     stop();
     frames = [];
     i = 0;
     svg.selectAll('*').remove();
-    document
-        .querySelectorAll('article button,#bar,form button')
-        .forEach((b) => (b.disabled = true));
+    const controls = document.querySelectorAll('article button:not(form button),#bar');
+    controls.forEach((b) => {
+        b.disabled = true;
+    });
     for (const id of ['steps', 'result', 'op', 'msg']) {
         $(id).textContent = '';
     }
@@ -180,27 +438,63 @@ async function load(e) {
         if (raw && !/^-?\d+(?:,-?\d+)*$/.test(raw)) {
             throw Error('请用逗号分隔整数');
         }
-        const req = [$('mode').value, $('pos').value, $('val').value, raw].join(';');
+        const req = [
+            $('mode').value,
+            $('pos').value,
+            $('val').disabled ? 0 : $('val').value,
+            raw,
+        ].join(';');
         const res = await fetch('/list', {
             headers: { 'X-List': req },
             signal: AbortSignal.timeout(5000),
         });
-        const s = await res.text();
-        if (!s.startsWith('[')) {
-            throw Error(s);
+        const body = await res.text();
+        if (token !== generation) {
+            return;
         }
-        frames = JSON.parse(s);
+        if (!body.startsWith('[')) {
+            throw Error(body);
+        }
+        frames = JSON.parse(body);
         $('bar').max = frames.length - 1;
-        document
-            .querySelectorAll('article button,#bar')
-            .forEach((b) => (b.disabled = false));
+        controls.forEach((b) => {
+            b.disabled = false;
+        });
         draw();
-    } catch (err) {
-        $('msg').textContent = err.message;
-    } finally {
-        document.querySelector('form button').disabled = false;
+    } catch (error) {
+        if (token === generation) {
+            $('msg').textContent = error.message;
+        }
     }
 }
+function choose(k) {
+    page = k;
+    const [name, , data, value, ...actions] = catalog[k];
+    document.querySelector('h1').textContent = name;
+    $('tip').textContent = hints[k];
+    $('values').value = data;
+    $('val').value = value;
+    $('pos').value = 2;
+    $('mode').replaceChildren(
+        ...actions.map((action) => {
+            const [id, label] = action.split(' ');
+            return new Option(label, id);
+        })
+    );
+    document.querySelectorAll('nav button').forEach((b, index) => {
+        b.classList.toggle('active', k === index);
+        b.setAttribute('aria-pressed', String(k === index));
+    });
+    options();
+    load();
+}
+catalog.forEach(([name, kind], k) => {
+    const b = document.createElement('button');
+    b.id = kind;
+    b.innerHTML = `<span>0${k + 1}</span>${name}`;
+    b.onclick = () => choose(k);
+    document.querySelector('nav').append(b);
+});
 document.querySelector('form').onsubmit = load;
-load();
+choose(0);
 </script></html>

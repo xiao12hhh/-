@@ -1,116 +1,530 @@
 #include <QtWidgets>
 #include <QtNetwork>
+#include <cmath>
 
-struct Diagram : QWidget {
-    QJsonObject data;
-    QVector<int> order() const {
-        QVector<int> ids;
-        int id=data["head"].toInt();
-        while(id && !ids.contains(id)){
-            ids << id;
-            for(auto n:data["nodes"].toArray()) if(n.toObject()["id"].toInt()==id){
-                id=n.toObject()["next"].toInt();break;
-            }
-        }
-        return ids;
+const QColor ink("#1c4055"), green("#057960"), blue("#3665ab"), hot("#b64b09"), muted("#658292");
+enum Tone { Normal, Active, Done, Pivot, Empty };
+struct Canvas {
+    QPainter &p;
+    void text(double x, double y, QString s, QColor c = ink, int size = 16) {
+        QFont f("Microsoft YaHei");
+        f.setPixelSize(size);
+        f.setWeight(QFont::DemiBold);
+        p.setFont(f);
+        p.setPen(c);
+        p.drawText(QRectF(x - 530, y - 18, 1060, 36), Qt::AlignCenter, s);
     }
-    void paintEvent(QPaintEvent*) override {
-        QPainter p(this);p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(rect(),QColor("#f2f7f6"));
-        if(data.isEmpty()) return;
-        auto ids=order();
-        int stray=data["detached"].toInt(), focus=data["focus"].toInt();
-        int count=ids.size();
-        qreal gap=qMin(150.,(width()-50.)/(count+2));
-        qreal left=(width()-(count+1)*gap)/2;
-        QHash<int,QPointF> pos;
-        for(int i=0;i<count;i++)pos[ids[i]]={left+(i+1)*gap,100};
-        pos[0]={left+(count+1)*gap,100};
-        for(auto n:data["nodes"].toArray())if(stray && n.toObject()["id"].toInt()==stray)
-            pos[stray]={pos[n.toObject()["next"].toInt()].x()-gap*.55,230};
-        qreal w=qMin(46.,gap*.36);
-        auto arrow=[&](QPointF a,int target){
-            QLineF l(a,pos[target]);if(l.length()<1)return;
-            auto v=l.unitVector().p2()-a;
-            auto tip=l.p2()-v*(w+3);
-            auto t=QPointF(-v.y(),v.x());
-            p.setPen(QPen(QColor("#416775"),2));p.drawLine(a,tip);
-            p.drawLine(tip,tip-v*8+t*4);p.drawLine(tip,tip-v*8-t*4);
+    void line(QPointF a, QPointF b, QColor c = muted, double width = 2) {
+        p.setPen(QPen(c, width));
+        p.drawLine(a, b);
+    }
+    void arrow(QPointF a, QPointF b, QColor c) {
+        line(a, b, c);
+        if (QLineF(a, b).length() < 1)
+            return;
+        auto v = QLineF(a, b).unitVector().p2() - a;
+        auto t = QPointF(-v.y(), v.x());
+        line(b, b - v * 7 + t * 4, c);
+        line(b, b - v * 7 - t * 4, c);
+    }
+    void box(double x, double y, double w, double h, QString label, Tone type = Normal, int size = 20) {
+        static const QColor bg[] = {"#ffffff", "#ffecd5", "#d6f5ea", "#ece5fc", "#edf3f6"};
+        static const QColor stroke[] = {"#92b6bf", "#dc7526", "#18a17e", "#7253af", "#d7e3e8"};
+        static const QColor fg[] = {ink, hot, green, "#7253af", muted};
+        p.setBrush(bg[type]);
+        p.setPen(QPen(stroke[type], 1.6));
+        p.drawRoundedRect(QRectF(x - w / 2, y - h / 2, w, h), qMin(9., h / 2), qMin(9., h / 2));
+        if (!label.isEmpty())
+            text(x, y, label, fg[type], size);
+    }
+    void links(QJsonObject d, QVector<int> ids) {
+        bool both = d["kind"] == "double";
+        int stray = d["detached"].toInt(), focus = d["focus"].toInt();
+        double gap = qMin(157., 1030. / (ids.size() + 2)), left = 540 - (ids.size() + 1) * gap / 2,
+               w = qMin(88., gap * .66);
+        QHash<int, QPointF> pos;
+        for (int k = 0; k < ids.size(); ++k)
+            pos[ids[k]] = {left + (k + 1) * gap, 141};
+        pos[0] = {1080 - left, 141};
+        auto nodes = d["nodes"].toArray();
+        for (auto v : nodes)
+            if (stray && v.toObject()["id"].toInt() == stray)
+                pos[stray] = {pos[v.toObject()["next"].toInt()].x() - gap / 2, 272};
+        text(left, 141, both ? "NULL" : "head", muted);
+        text(1080 - left, 141, "NULL", muted);
+        if (both)
+            text(540, 28,
+                 QString("head → #%1        tail → #%2").arg(d["head"].toInt()).arg(d["tail"].toInt()),
+                 ink, 18);
+        else
+            arrow({left + 26, 141}, {pos[d["head"].toInt()].x() - w / 2, 141}, green);
+        auto pointer = [&](int id, int to, bool back) {
+            auto a = pos[id], b = back && !to ? QPointF(left, 141) : pos[to];
+            auto c = back ? blue : green;
+            double dir = back ? -1 : 1, dy = both ? -dir * 9 : 0;
+            if (a.y() != b.y()) {
+                double s = b.y() > a.y() ? 23 : -23;
+                arrow(a + QPointF(0, s), b - QPointF(0, s), c);
+            } else if (qAbs(b.x() - a.x()) > gap * 1.2) {
+                QPointF bend(0, dir * 66);
+                a += QPointF(dir * 18, 0);
+                b -= QPointF(dir * 18, 0);
+                line(a, a + bend, c);
+                line(a + bend, b + bend, c);
+                arrow(b + bend, b + QPointF(0, dir * 24), c);
+            } else
+                arrow(a + QPointF(dir * w / 2, dy), b + QPointF(-dir * (to ? w / 2 : 25), dy), c);
         };
-        arrow({left+w*.75,100},data["head"].toInt());
-        for(auto value:data["nodes"].toArray()){
-            auto n=value.toObject();arrow(pos[n["id"].toInt()],n["next"].toInt());
+        for (auto v : nodes) {
+            auto o = v.toObject();
+            int id = o["id"].toInt();
+            pointer(id, o["next"].toInt(), false);
+            if (both)
+                pointer(id, o["prev"].toInt(), true);
         }
-        auto label=[&](QPointF pt,QString s){p.drawText(QRectF(pt.x()-48,pt.y()-14,96,28),Qt::AlignCenter,s);};
-        p.setPen(QColor("#264953"));label({left,100},"head");label(pos[0],"NULL");
-        for(auto value:data["nodes"].toArray()){
-            auto n=value.toObject();int id=n["id"].toInt();auto pt=pos[id];
-            bool hot=id==focus||id==stray;
-            p.setPen(QPen(QColor(hot?"#b95c16":"#08796c"),2));
-            p.setBrush(QColor(hot?"#ffecd8":"#ffffff"));
-            p.drawRoundedRect(QRectF(pt.x()-w,pt.y()-25,w*2,50),8,8);
-            label(pt,QString::number(n["value"].toInt()));label(pt-QPointF(0,44),"#"+QString::number(id));
+        for (auto v : nodes) {
+            auto o = v.toObject();
+            int id = o["id"].toInt();
+            auto pt = pos[id];
+            bool active = id == stray || id == focus;
+            box(pt.x(), pt.y(), w, 46, QString::number(o["value"].toInt()), active ? Active : Normal,
+                18);
+            text(pt.x(), pt.y() - 39, "#" + QString::number(id), active ? hot : muted, 14);
+            if (both)
+                text(pt.x(), pt.y() + 39,
+                     QString("%1 ‹ › %2").arg(o["prev"].toInt()).arg(o["next"].toInt()), blue, 13);
+        }
+    }
+    void buckets(QJsonObject d, QJsonArray a) {
+        int cap = d["cap"].toInt(), current = d["bucket"].toInt();
+        double gap = qMin(166., 1020. / cap);
+        auto x = [&](int k) { return 540 + (k - (cap - 1) / 2.) * gap; };
+        text(540, 24,
+             QString("h(k) = k mod %1     装填因子 α = %2 / %1 = %3     当前键 %4")
+                 .arg(cap)
+                 .arg(a.size())
+                 .arg(double(a.size()) / cap, 0, 'f', 2)
+                 .arg(current < 0 ? "—" : QString::number(d["key"].toInt())));
+        QVector<int> counts(cap);
+        for (int k = 0; k < cap; k++)
+            box(x(k), 62, 77, 32, QString("桶 %1").arg(k), k == current ? Active : Empty, 15);
+        for (int k = 0; k < a.size(); k++) {
+            int v = a[k].toInt(), b = (v % cap + cap) % cap;
+            double y = 99 + counts[b]++ * 24;
+            line({x(b), y - 21}, {x(b), y - 10}, green);
+            box(x(b), y, 67, 20, QString::number(v), k == d["i"].toInt() ? Active : Normal, 14);
+        }
+    }
+    void arrays(QJsonObject d, QJsonArray a, bool complete) {
+        int n = a.size(), i = d["i"].toInt(), j = d["j"].toInt(), pivot = d["pivot"].toInt(),
+            h = d["heapSize"].toInt();
+        bool heap = d["kind"] == "heap", quick = d["kind"] == "quick", stack = d["kind"] == "stack";
+        int count = heap || quick ? n : d["cap"].toInt();
+        double gap = qMin(119., 980. / count), y = heap ? 58 : quick ? 100 : 173;
+        auto x = [&](int k) { return 540 + (k - (count - 1) / 2.) * gap; };
+        auto tone = [&](int k) {
+            if (k == pivot)
+                return Pivot;
+            if (k == i || k == j)
+                return Active;
+            if ((heap && k >= h) || (quick && complete))
+                return Done;
+            return k >= n ? Empty : Normal;
+        };
+        QString stats =
+            QString("比较 %1     交换 %2").arg(d["compares"].toInt()).arg(d["swaps"].toInt());
+        for (int k = 0; k < count; k++) {
+            box(x(k), y, gap - 12, 46, k < n ? QString::number(a[k].toInt()) : QString(), tone(k));
+            text(x(k), y - 36, QString::number(k), muted, 13);
+        }
+        if (heap) {
+            auto pos = [](int k) {
+                double l = std::floor(std::log2(k + 1)), cols = std::exp2(l);
+                return QPointF(540 + ((k + 1.5 - cols) / cols - .5) * 936, 131 + l * 57);
+            };
+            for (int k = 1; k < h; k++) {
+                int parent = (k - 1) / 2;
+                bool active = (i == k && j == parent) || (j == k && i == parent);
+                line(pos(parent), pos(k), active ? hot : QColor("#9db7c3"), active ? 3 : 2);
+            }
+            for (int k = 0; k < h; k++)
+                box(pos(k).x(), pos(k).y(), 60, 35, QString::number(a[k].toInt()), tone(k), 17);
+            text(540, 338, QString("堆大小 %1     有序区 %2     ").arg(h).arg(n - h) + stats);
+            if (!h)
+                text(540, 201, "全部元素已归位", green, 24);
+        } else if (quick) {
+            auto ranges = d["ranges"].toArray();
+            text(540, 23,
+                 stats + QString("     递归深度 %1     基准 %2")
+                             .arg(ranges.size())
+                             .arg(pivot < 0 ? "—" : QString::number(a[pivot].toInt())));
+            if (i >= 0) {
+                text(x(i), 144, i == j ? "i = j" : "i", hot);
+                if (i != j)
+                    text(x(j), 144, "j", hot);
+                box((x(i) + x(j)) / 2, 163, (j - i + 1) * gap - 14, 5, "", Active);
+            }
+            for (int level = 0; level < ranges.size(); level++) {
+                auto r = ranges[level].toArray();
+                int lo = r[0].toInt(), hi = r[1].toInt();
+                box((x(lo) + x(hi)) / 2, 186 + level * 19, (hi - lo + 1) * gap - 12, 16,
+                    QString("L%1   [%2, %3]").arg(level + 1).arg(lo).arg(hi),
+                    level + 1 == ranges.size() ? Pivot : Empty, 12);
+            }
+            if (ranges.isEmpty())
+                text(540, 224, complete ? "所有分区已完成" : "准备进行第一次分区", green, 21);
+        } else {
+            text(540, 62,
+                 QString("%1      长度 %2 / %3")
+                     .arg(stack ? "栈底 → 栈顶" : "队首 ⇄ 队尾")
+                     .arg(n)
+                     .arg(count),
+                 ink, 20);
+            if (n) {
+                text(x(0), 222, stack ? "栈底" : "队首", green);
+                text(x(n - 1), 110, stack ? "栈顶" : "队尾", hot);
+                if (stack)
+                    arrow({x(n - 1), 121}, {x(n - 1), 145}, hot);
+            } else
+                text(540, 229, stack ? "空栈" : "空队列", hot);
+            text(540, 297, stack ? "后进先出  /  LIFO" : "左右两端均可插入或移除", muted);
         }
     }
 };
 
-int main(int argc,char**argv){
-    QApplication app(argc,argv);
-    QWidget window;window.setWindowTitle("单链表实验 · Qt / C++");
-    window.resize(1130,590);window.setMinimumSize(1000,560);
-    window.setStyleSheet("QWidget{font: 15px 'Microsoft YaHei'; color:#193942;background:white} QPushButton,QLineEdit,QComboBox,QSpinBox{border:1px solid #aac6c4;border-radius:6px;padding:8px} QPushButton:hover{background:#ddf5ef} QPushButton:disabled{color:#9ab2b2}");
-    QVBoxLayout root(&window);root.setContentsMargins(25,20,25,24);root.setSpacing(15);
-    QLabel title("单链表   /   指针与结点");title.setStyleSheet("font-size:24px;font-weight:bold");root.addWidget(&title);
-    QHBoxLayout form;root.addLayout(&form);
-    QLineEdit input("12,24");input.setPlaceholderText("留空表示空表");
-    QComboBox op;op.addItems({"插入","删除"});
-    QSpinBox index,value;index.setRange(1,11);index.setValue(2);value.setRange(-999,999);value.setValue(18);
-    QPushButton run("生成步骤");form.addWidget(new QLabel("初始值"));form.addWidget(&input,1);form.addWidget(&op);
-    form.addWidget(new QLabel("位置"));form.addWidget(&index);form.addWidget(new QLabel("数值"));form.addWidget(&value);form.addWidget(&run);
-    Diagram scene;root.addWidget(&scene,1);
-    QLabel caption;root.addWidget(&caption);
-    QSlider seek(Qt::Horizontal);root.addWidget(&seek);
-    QHBoxLayout row;root.addLayout(&row);
-    QPushButton reset("重置"),prev("上一步"),play("播放"),next("下一步");
-    for(auto b:{&reset,&prev,&play,&next})row.addWidget(b);
-    QComboBox speed;speed.addItems({"0.5×","1×","2×"});speed.setCurrentIndex(1);row.addWidget(&speed);
-    QTimer timer;timer.setInterval(1200);QJsonArray frames;
-    auto stop=[&]{timer.stop();play.setText("播放");};
-    auto show=[&](int i){
-        if(frames.isEmpty())return;
-        auto f=frames[i].toObject();scene.data=f["data"].toObject();scene.update();
-        caption.setText(QString("%1 / %2    %3    ·    %4").arg(i+1).arg(frames.size()).arg(f["op"].toString(),f["caption"].toString()));
-        prev.setEnabled(i>0);next.setEnabled(i+1<frames.size());if(!next.isEnabled())stop();
+struct Diagram : QWidget {
+    QJsonObject data;
+    bool complete = false;
+    QVector<int> order() const {
+        QVector<int> ids;
+        int id = data["head"].toInt();
+        while (id && !ids.contains(id)) {
+            ids << id;
+            for (auto n : data["nodes"].toArray())
+                if (n.toObject()["id"].toInt() == id) {
+                    id = n.toObject()["next"].toInt();
+                    break;
+                }
+        }
+        return ids;
+    }
+    QString result() const {
+        QStringList values;
+        if (data.contains("nodes")) {
+            for (int id : order())
+                for (auto v : data["nodes"].toArray())
+                    if (v.toObject()["id"].toInt() == id)
+                        values << QString::number(v.toObject()["value"].toInt());
+            values << "NULL";
+            return values.join(" → ");
+        }
+        for (auto v : data["a"].toArray())
+            values << QString::number(v.toInt());
+        return values.isEmpty() ? "空" : values.join("  ·  ");
+    }
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.fillRect(rect(), QColor("#f5f9fb"));
+        if (data.isEmpty())
+            return;
+        auto scale = qMin(width() / 1080., height() / 358.);
+        p.translate((width() - 1080 * scale) / 2, (height() - 358 * scale) / 2);
+        p.scale(scale, scale);
+        Canvas c{p};
+        auto a = data["a"].toArray();
+        if (data.contains("nodes"))
+            c.links(data, order());
+        else if (data["kind"] == "hash")
+            c.buckets(data, a);
+        else
+            c.arrays(data, a, complete);
+    }
+};
+struct Example {
+    QString name, kind, input;
+    int value;
+    QStringList actions;
+};
+const QVector<Example> examples = {
+    {"单链表", "single", "12,24", 18, {"insert 插入", "delete 删除"}},
+    {"双向链表", "double", "12,24", 18, {"dinsert 插入", "ddelete 删除"}},
+    {"栈", "stack", "12,24,36", 48, {"push 入栈", "pop 出栈", "drain 全部弹出"}},
+    {"双端队列",
+     "deque",
+     "8,16,32",
+     42,
+     {"alternate 交替进出", "frontIn 队首入队", "backIn 队尾入队", "frontOut 队首出队",
+      "backOut 队尾出队"}},
+    {"哈希表", "hash", "12,7,17,8,4", 23, {"put 插入", "find 查找", "erase 删除"}},
+    {"快速排序", "quick", "42,18,76,5,31,64,90,27", 0, {"quick 升序排列"}},
+    {"堆排序", "heap", "18,42,9,67,34,51,26,12", 0, {"heap 升序排列"}},
+};
+int main(int argc, char **argv) {
+    QApplication app(argc, argv);
+    QWidget window;
+    window.setWindowTitle("数据结构实验室  /  Qt 6");
+    window.resize(1160, 720);
+    window.setMinimumSize(980, 610);
+    window.setStyleSheet(R"(
+        QWidget{font:15px 'Microsoft YaHei';color:#1c4055;background:white}
+        QPushButton,QLineEdit,QComboBox,QSpinBox{border:1px solid #bed0db;border-radius:7px;padding:8px 11px}
+        QPushButton:hover{background:#ddf5ef}
+        QPushButton:disabled{color:#9ab2b2}
+        QPushButton:checked,QPushButton#primary{background:#00786f;color:white}
+        QSlider::groove:horizontal{height:5px;background:#dbe7ed}
+        QSlider::sub-page:horizontal{background:#00786f}
+        QSlider::handle:horizontal{background:#00786f;width:15px;border-radius:7px;margin:-5px 0}
+    )");
+    QVBoxLayout root(&window);
+    root.setContentsMargins(23, 16, 23, 17);
+    root.setSpacing(11);
+    QLabel title("  数据结构实验室     /     仓颉内核   ·   Qt 回放");
+    title.setStyleSheet(
+        "background:#112f41;color:white;font-size:20px;font-weight:bold;padding:12px;border-radius:8px");
+    root.addWidget(&title);
+    QHBoxLayout tabs;
+    root.addLayout(&tabs);
+    QButtonGroup group;
+    for (int k = 0; k < examples.size(); k++) {
+        auto b = new QPushButton(QString("0%1  ").arg(k + 1) + examples[k].name);
+        tabs.addWidget(b, 1);
+        b->setCheckable(true);
+        group.addButton(b, k);
+    }
+    QHBoxLayout form;
+    root.addLayout(&form);
+    QLineEdit input;
+    input.setPlaceholderText("逗号分隔，最多 10 个整数");
+    input.setMaxLength(80);
+    QComboBox op;
+    QSpinBox index, value;
+    index.setRange(1, 11);
+    value.setRange(-999, 999);
+    QLabel position("位置"), number("数值");
+    QPushButton run("生成步骤");
+    run.setObjectName("primary");
+    form.addWidget(new QLabel("初始数据"));
+    form.addWidget(&input, 1);
+    form.addWidget(&op);
+    form.addWidget(&position);
+    form.addWidget(&index);
+    form.addWidget(&number);
+    form.addWidget(&value);
+    form.addWidget(&run);
+    Diagram scene;
+    root.addWidget(&scene, 1);
+    QLabel caption, result;
+    caption.setTextFormat(Qt::PlainText);
+    caption.setStyleSheet("font-weight:bold;font-size:16px");
+    result.setStyleSheet("color:#057960");
+    root.addWidget(&caption);
+    root.addWidget(&result);
+    QSlider seek(Qt::Horizontal);
+    root.addWidget(&seek);
+    QHBoxLayout row;
+    root.addLayout(&row);
+    QPushButton reset("重置"), prev("上一步"), play("播放"), next("下一步"), save("导出事件 JSON");
+    play.setObjectName("primary");
+    for (auto b : {&reset, &prev, &play, &next})
+        row.addWidget(b);
+    QComboBox speed;
+    speed.addItems({"0.5×", "1×", "2×", "4×"});
+    speed.setCurrentIndex(1);
+    row.addWidget(&speed);
+    row.addStretch();
+    row.addWidget(&save);
+    QTimer timer;
+    timer.setInterval(1200);
+    QJsonArray frames;
+    auto stop = [&] {
+        timer.stop();
+        play.setText("播放");
     };
-    QObject::connect(&seek,&QSlider::valueChanged,show);
-    QObject::connect(&timer,&QTimer::timeout,[&]{seek.setValue(seek.value()+1);});
-    QObject::connect(&play,&QPushButton::clicked,[&]{if(timer.isActive()){stop();return;}if(!next.isEnabled())seek.setValue(0);timer.start();play.setText("暂停");});
-    QObject::connect(&next,&QPushButton::clicked,[&]{stop();seek.setValue(seek.value()+1);});
-    QObject::connect(&prev,&QPushButton::clicked,[&]{stop();seek.setValue(seek.value()-1);});
-    QObject::connect(&reset,&QPushButton::clicked,[&]{stop();seek.setValue(0);});
-    QObject::connect(&speed,&QComboBox::currentIndexChanged,[&](int i){timer.setInterval(2400>>i);});
-    QObject::connect(&op,&QComboBox::currentIndexChanged,[&](int i){value.setEnabled(!i);});
-    QNetworkAccessManager net;net.setProxy(QNetworkProxy::NoProxy);
-    const bool test=app.arguments().contains("--verify");
-    QObject::connect(&run,&QPushButton::clicked,[&]{
-        stop();run.setEnabled(false);frames=QJsonArray();scene.data={};scene.update();caption.setText("正在读取仓颉事件…");
-        for(auto b:{&reset,&prev,&play,&next})b->setEnabled(false);
-        QNetworkRequest req(QUrl("http://127.0.0.1:18749/list"));req.setTransferTimeout(5000);
-        QString raw=QString("%1;%2;%3;%4").arg(op.currentIndex()?"delete":"insert").arg(index.value()).arg(value.value()).arg(input.text().trimmed().replace("，",",").replace(QRegularExpression("\\s*,\\s*"),","));
-        req.setRawHeader("X-List",raw.toLatin1());
-        auto reply=net.get(req);
-        QObject::connect(reply,&QNetworkReply::finished,&window,[&,reply]{
-            auto bytes=reply->readAll();reply->deleteLater();run.setEnabled(true);
-            frames=QJsonDocument::fromJson(bytes).array();
-            if(frames.isEmpty()){caption.setText(bytes.isEmpty()?"请先启动仓颉服务":QString::fromUtf8(bytes));if(test)app.exit(2);return;}
-            reset.setEnabled(true);play.setEnabled(true);seek.setRange(0,frames.size()-1);seek.setValue(0);show(0);
-            if(test){
-                seek.setValue(5);bool ok=scene.order()==QVector<int>{1,3,2};
-                prev.click();prev.click();
-                ok=ok&&scene.order()==QVector<int>{1,2}&&scene.data["detached"].toInt()==3&&scene.data["nodes"].toArray().at(2).toObject()["next"].toInt()==2;
-                app.exit(ok&&!window.grab().isNull()?0:3);
+    auto show = [&](int i) {
+        if (frames.isEmpty())
+            return;
+        auto f = frames[i].toObject();
+        scene.data = f["data"].toObject();
+        scene.complete = f["op"] == "complete";
+        scene.update();
+        caption.setText(QString("%1 / %2    %3    ·    %4")
+                            .arg(i + 1)
+                            .arg(frames.size())
+                            .arg(f["op"].toString(), f["caption"].toString()));
+        result.setText("当前结构     " + scene.result());
+        prev.setEnabled(i > 0);
+        next.setEnabled(i + 1 < frames.size());
+        if (!next.isEnabled())
+            stop();
+    };
+    QObject::connect(&seek, &QSlider::valueChanged, show);
+    QObject::connect(&seek, &QSlider::sliderPressed, stop);
+    QObject::connect(&timer, &QTimer::timeout, [&] { seek.setValue(seek.value() + 1); });
+    QObject::connect(&play, &QPushButton::clicked, [&] {
+        if (timer.isActive()) {
+            stop();
+            return;
+        }
+        if (!next.isEnabled())
+            seek.setValue(0);
+        timer.start();
+        play.setText("暂停");
+    });
+    QObject::connect(&next, &QPushButton::clicked, [&] {
+        stop();
+        seek.setValue(seek.value() + 1);
+    });
+    QObject::connect(&prev, &QPushButton::clicked, [&] {
+        stop();
+        seek.setValue(seek.value() - 1);
+    });
+    QObject::connect(&reset, &QPushButton::clicked, [&] {
+        stop();
+        seek.setValue(0);
+    });
+    QObject::connect(&speed, &QComboBox::currentIndexChanged,
+                     [&](int i) { timer.setInterval(2400 >> i); });
+    QObject::connect(&save, &QPushButton::clicked, [&] {
+        stop();
+        auto path = QFileDialog::getSaveFileName(
+            &window, "导出事件", examples[group.checkedId()].kind + "-events.json", "JSON (*.json)");
+        if (path.isEmpty())
+            return;
+        QSaveFile file(path);
+        auto bytes = QJsonDocument(frames).toJson();
+        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+            QMessageBox::warning(&window, "导出失败", file.errorString());
+    });
+    auto needsValue = [&] {
+        return QStringList{"insert", "dinsert", "push", "alternate", "frontIn",
+                           "backIn", "put",     "find", "erase"}
+            .contains(op.currentData().toString());
+    };
+    QObject::connect(&op, &QComboBox::currentIndexChanged, [&] {
+        value.setVisible(needsValue());
+        number.setVisible(needsValue());
+    });
+    QNetworkAccessManager net;
+    net.setProxy(QNetworkProxy::NoProxy);
+    const bool test = app.arguments().contains("--verify");
+    int serial = 0;
+    QObject::connect(&run, &QPushButton::clicked, [&] {
+        int requestId = ++serial;
+        stop();
+        frames = QJsonArray();
+        scene.data = {};
+        scene.update();
+        caption.setText("正在读取仓颉事件…");
+        result.clear();
+        for (auto b : {&reset, &prev, &play, &next, &save})
+            b->setEnabled(false);
+        seek.setEnabled(false);
+        QNetworkRequest req(QUrl("http://127.0.0.1:18750/list"));
+        req.setTransferTimeout(5000);
+        auto values =
+            input.text().trimmed().replace("，", ",").replace(QRegularExpression("\\s*,\\s*"), ",");
+        if (!values.isEmpty() &&
+            !QRegularExpression("^-?[0-9]+(?:,-?[0-9]+)*$").match(values).hasMatch()) {
+            caption.setText("请用逗号分隔整数");
+            return;
+        }
+        auto raw = QString("%1;%2;%3;%4")
+                       .arg(op.currentData().toString())
+                       .arg(index.value())
+                       .arg(needsValue() ? value.value() : 0)
+                       .arg(values);
+        req.setRawHeader("X-List", raw.toLatin1());
+        auto reply = net.get(req);
+        QObject::connect(reply, &QNetworkReply::finished, &window, [&, reply, requestId] {
+            auto bytes = reply->readAll();
+            reply->deleteLater();
+            if (requestId != serial)
+                return;
+            frames = QJsonDocument::fromJson(bytes).array();
+            if (frames.isEmpty()) {
+                caption.setText(bytes.isEmpty() ? "请先启动仓颉服务" : QString::fromUtf8(bytes));
+                if (test)
+                    app.exit(2);
+                return;
+            }
+            reset.setEnabled(true);
+            play.setEnabled(true);
+            save.setEnabled(true);
+            seek.setEnabled(true);
+            seek.setRange(0, frames.size() - 1);
+            seek.setValue(0);
+            show(0);
+            if (test) {
+                int k = group.checkedId();
+                bool ok = scene.data["kind"].toString() == examples[k].kind;
+                for (int t = 0; t < frames.size(); t++) {
+                    seek.setValue(t);
+                    ok = ok && scene.data == frames[t].toObject()["data"].toObject() &&
+                         !scene.grab().isNull();
+                }
+                ok = ok && scene.complete;
+                if (k <= 1) {
+                    const QVector<int> expected =
+                        op.currentIndex() == 0 ? QVector<int>{1, 3, 2} : QVector<int>{1};
+                    ok = ok && scene.order() == expected;
+                }
+                if (k == 2) {
+                    const QStringList expected = {"12  ·  24  ·  36  ·  48", "12  ·  24", "空"};
+                    ok = ok && scene.result() == expected[op.currentIndex()];
+                }
+                if (k == 3) {
+                    const QStringList expected = {"8  ·  16  ·  42", "42  ·  8  ·  16  ·  32",
+                                                  "8  ·  16  ·  32  ·  42", "16  ·  32", "8  ·  16"};
+                    ok = ok && scene.result() == expected[op.currentIndex()];
+                }
+                if (k == 4)
+                    ok = ok && scene.data["cap"].toInt() == (op.currentIndex() == 0 ? 11 : 5);
+                if (k >= 5)
+                    for (int t = 1; t < scene.data["a"].toArray().size(); t++) {
+                        auto a = scene.data["a"].toArray();
+                        ok = ok && a[t - 1].toInt() <= a[t].toInt();
+                    }
+                prev.click();
+                ok = ok && !scene.complete;
+                reset.click();
+                ok = ok && seek.value() == 0;
+                if (!ok) {
+                    qWarning() << "Verification failed" << k << op.currentData();
+                    app.exit(3);
+                    return;
+                }
+                if (qEnvironmentVariableIsSet("LAB_SHOTS") && op.currentIndex() == 0) {
+                    seek.setValue(frames.size() / 2);
+                    window.grab().save(qEnvironmentVariable("LAB_SHOTS") + "/qt-" + examples[k].kind +
+                                       ".png");
+                }
+                if (op.currentIndex() + 1 < op.count()) {
+                    op.setCurrentIndex(op.currentIndex() + 1);
+                    run.click();
+                } else if (k + 1 < examples.size())
+                    group.button(k + 1)->click();
+                else
+                    app.exit(0);
             }
         });
     });
-    window.show();run.click();return app.exec();
+    QObject::connect(&group, &QButtonGroup::idClicked, [&](int k) {
+        const auto &e = examples[k];
+        input.setText(e.input);
+        value.setValue(e.value);
+        index.setValue(2);
+        position.setVisible(k < 2);
+        index.setVisible(k < 2);
+        op.clear();
+        for (auto item : e.actions)
+            op.addItem(item.section(' ', 1), item.section(' ', 0, 0));
+        run.click();
+    });
+    QObject::connect(&input, &QLineEdit::returnPressed, &run, &QPushButton::click);
+    if (test)
+        window.setAttribute(Qt::WA_DontShowOnScreen);
+    window.show();
+    group.button(0)->click();
+    return app.exec();
 }
