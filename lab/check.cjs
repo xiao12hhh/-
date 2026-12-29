@@ -1,4 +1,8 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const sourceFiles = new Map(['list.cj', 'algorithms.cj'].map((file) => [
+    file, fs.readFileSync(__dirname + '/server/src/' + file, 'utf8').split(/\r?\n/),
+]));
 const url = 'http://127.0.0.1:18750/';
 let count = 0;
 async function trace(action, values, value = 0, pos = 1) {
@@ -9,6 +13,13 @@ async function trace(action, values, value = 0, pos = 1) {
     frames.forEach((f, i) => {
         assert.equal(f.seq, i + 1);
         assert.ok(f.caption && f.op && f.data);
+        const { file, rows, active } = f.source;
+        const lines = sourceFiles.get(file);
+        assert.ok(lines && rows[active], raw);
+        for (const [line, text] of rows) {
+            assert.equal(lines[line - 1].split(' // @')[0], text, file + ':' + line);
+        }
+        assert.ok(lines[rows[active][0] - 1].includes(' // @'));
     });
     count++;
     return frames;

@@ -24,17 +24,36 @@ svg{display:block;width:100%;min-width:760px}svg text{font-family:"Microsoft YaH
 #msg{flex:1;font-size:16px}#steps{font:16px Consolas}#bar{width:100%;margin:10px 0 16px;accent-color:#00786f;cursor:pointer}
 footer{flex-wrap:wrap}#export{margin-left:auto}#result{font:16px Consolas,"Microsoft YaHei";color:#00786f}p{line-height:1.8}#play{min-width:92px}
 @media(max-width:700px){article{padding:12px}header small{display:none}nav{margin:10px 0}button{padding:8px}#msg{font-size:14px}figure svg{min-width:650px}}
+main{width:min(1480px,96%)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(346px,32vw,470px);gap:14px}
+.stage figure{display:grid;align-items:center;min-width:0}
+.stage svg{min-width:600px}
+#source{min-width:0;background:#112f41;color:#c7dbe6;border-radius:12px;overflow:hidden}
+#source h2{font:600 14px "Microsoft YaHei";margin:0;padding:12px 14px;border-bottom:1px solid #315165}
+#location{float:right;font:14px Consolas;color:#81ebd7}
+#code{height:267px;overflow:auto;padding:8px 0;font:14px/25px Consolas,monospace}
+#code div{display:flex;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:7px;border-left:3px solid transparent}
+#code span{white-space:nowrap;color:#7d9fb1;min-width:43px;text-align:right;margin-right:13px;user-select:none}
+#code [aria-current]{background:#14554f;color:#effffa;border-color:#63f6cc;font-weight:bold}
+#code [aria-current] span{color:#81fce2}
+.stage:has(#source[hidden]){grid-template-columns:1fr}
+#toggle{display:flex;align-items:center;gap:7px;color:#00786f;font-size:14px;cursor:pointer;white-space:nowrap}
+#follow{margin:0;width:16px;height:16px;cursor:pointer;accent-color:#00786f}
+@media(max-width:1000px){.stage{grid-template-columns:1fr}#code{height:170px}.stage svg{min-width:530px}}
 </style>
 <header><div><i></i>数据结构实验室<small>CANGJIE　/　D3.JS　　01 — 07</small></div></header>
 <main><nav aria-label="算法"></nav><article>
-<section><h1></h1><small id="tip"></small></section>
+<section><h1></h1><small id="tip"></small><label id="toggle"><input id="follow" type="checkbox" checked> 同步源码</label></section>
 <form>
 <label>初始数据 · 逗号分隔，最多 10 个整数<input id="values" maxlength="80" placeholder="允许空结构，排序至少一个数"></label>
 <label>操作<select id="mode"></select></label>
 <label>位置（从 1 起）<input id="pos" type="number" min="1" max="11" required></label>
 <label>数值<input id="val" type="number" min="-999" max="999" required></label>
 <button type="submit" class="primary">生成步骤</button></form>
+<div class="stage">
 <figure><svg viewBox="0 0 1080 358" aria-label="算法状态图"></svg></figure>
+<aside id="source"><h2>仓颉源码<span id="location"></span></h2><div id="code" tabindex="0"></div></aside>
+</div>
 <div class="event" aria-live="polite"><span id="op"></span><b id="msg"></b><span id="steps"></span></div>
 <input type="range" id="bar" min="0" value="0" aria-label="跳转步骤">
 <footer><button id="reset">重置</button><button id="prev">上一步</button><button id="play" class="primary">播放</button><button id="next">下一步</button>
@@ -332,12 +351,41 @@ function stop() {
     timer = null;
     $('play').textContent = '播放';
 }
+function showCode(source) {
+    const code = $('code');
+    code.replaceChildren();
+    $('location').textContent = '';
+    if (!source) {
+        return;
+    }
+    const { rows, active, file } = source;
+    const indent = Math.min(...rows.map(([, text]) => text.search(/\S/)));
+    $('location').textContent = `${file} · L${rows[active][0]}`;
+    rows.forEach(([line, text], index) => {
+        const row = document.createElement('div');
+        const number = document.createElement('span');
+        number.textContent = line;
+        row.append(number, text.slice(indent));
+        if (active === index) {
+            row.setAttribute('aria-current', 'step');
+        }
+        code.append(row);
+    });
+    const current = code.children[active];
+    code.scrollTop = current.offsetTop - code.firstElementChild.offsetTop
+        + (current.offsetHeight - code.clientHeight) / 2;
+}
+$('follow').onchange = () => {
+    $('source').hidden = !$('follow').checked;
+    showCode(frames[i]?.source);
+};
 function draw() {
     const f = frames[i];
     if (!f) {
         return;
     }
     svg.selectAll('*').remove();
+    showCode(f.source);
     const d = f.data;
     let result;
     if (d.nodes) {
@@ -423,6 +471,7 @@ async function load(e) {
     const token = ++generation;
     stop();
     frames = [];
+    showCode(null);
     i = 0;
     svg.selectAll('*').remove();
     const controls = document.querySelectorAll('article button:not(form button),#bar');

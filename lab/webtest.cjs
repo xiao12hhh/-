@@ -36,7 +36,17 @@ const fs = require('node:fs');
                         bar.dispatchEvent(new Event('input'));
                     }, at);
                 const middle = Math.floor(frames.length / 2);
+                for (const [t, frame] of frames.entries()) {
+                    await jump(t);
+                    const { rows, active } = frame.source;
+                    assert.equal(await page.innerText('#code [aria-current] span'), String(rows[active][0]));
+                }
                 await jump(middle);
+                await page.uncheck('#follow');
+                assert.equal(await page.isVisible('#source'), false);
+                await page.check('#follow');
+                assert.equal(await page.isVisible('#source'), true);
+                assert.equal(await page.inputValue('#bar'), String(middle));
                 if (!k && process.env.LAB_SHOTS)
                     await page.screenshot({
                         path: process.env.LAB_SHOTS + '/' + kind + '.png',
@@ -44,6 +54,8 @@ const fs = require('node:fs');
                 await jump(frames.length - 1);
                 assert.equal(await page.innerText('#op'), 'complete');
                 await page.click('#prev');
+                const back = frames.at(-2).source;
+                assert.equal(await page.innerText('#code [aria-current] span'), String(back.rows[back.active][0]));
                 assert.equal(await page.innerText('#msg'), frames.at(-2).caption);
                 await page.click('#reset');
                 assert.equal(await page.inputValue('#bar'), '0');

@@ -260,11 +260,70 @@ const QVector<Example> examples = {
     {"快速排序", "quick", "42,18,76,5,31,64,90,27", 0, {"quick 升序排列"}},
     {"堆排序", "heap", "18,42,9,67,34,51,26,12", 0, {"heap 升序排列"}},
 };
+class SourcePanel : public QWidget {
+    QLabel title;
+    QPlainTextEdit code;
+
+  public:
+    SourcePanel() {
+        auto layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+        layout->addWidget(&title);
+        layout->addWidget(&code);
+        title.setStyleSheet("background:#112f41;color:#82eed6;padding:9px;font-weight:bold");
+        code.setStyleSheet("background:#112f41;color:#c7dbe6;border:0;padding:6px;font:14px Consolas");
+        code.setReadOnly(true);
+        code.setCenterOnScroll(true);
+        code.setFocusPolicy(Qt::NoFocus);
+    }
+    void display(const QJsonObject &source) {
+        title.setText("仓颉源码");
+        code.clear();
+        code.setExtraSelections({});
+        const auto rows = source["rows"].toArray();
+        const int active = source["active"].toInt(-1);
+        if (active < 0 || active >= rows.size())
+            return;
+        title.setText(QString("仓颉源码     %1  ·  L%2")
+                          .arg(source["file"].toString()).arg(rows[active].toArray()[0].toInt()));
+        int indent = 100;
+        for (const auto &row : rows) {
+            const auto text = row.toArray()[1].toString();
+            int k = 0;
+            while (k < text.size() && text[k].isSpace())
+                ++k;
+            indent = qMin(indent, k);
+        }
+        QStringList lines;
+        for (const auto &row : rows) {
+            const auto pair = row.toArray();
+            lines << QString("%1   ").arg(pair[0].toInt(), 3) + pair[1].toString().mid(indent);
+        }
+        code.setPlainText(lines.join('\n'));
+        QTextEdit::ExtraSelection focus;
+        focus.cursor = QTextCursor(code.document()->findBlockByNumber(active));
+        focus.format.setProperty(QTextFormat::FullWidthSelection, true);
+        focus.format.setBackground(QColor("#145e56"));
+        focus.format.setForeground(QColor("#edfffa"));
+        code.setExtraSelections({focus});
+        code.setTextCursor(focus.cursor);
+        code.centerCursor();
+    }
+    bool matches(const QJsonObject &source) const {
+        const int index = source["active"].toInt(-1);
+        return index >= 0 && code.extraSelections().size() == 1 &&
+               code.extraSelections().first().cursor.blockNumber() == index &&
+               code.textCursor().block().text().trimmed().startsWith(
+                   QString::number(source["rows"].toArray()[index].toArray()[0].toInt()) + " ");
+    }
+};
+
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QWidget window;
     window.setWindowTitle("数据结构实验室  /  Qt 6");
-    window.resize(1160, 720);
+    window.resize(1300, 740);
     window.setMinimumSize(980, 610);
     window.setStyleSheet(R"(
         QWidget{font:15px 'Microsoft YaHei';color:#1c4055;background:white}
@@ -313,7 +372,11 @@ int main(int argc, char **argv) {
     form.addWidget(&value);
     form.addWidget(&run);
     Diagram scene;
-    root.addWidget(&scene, 1);
+    SourcePanel source;
+    QHBoxLayout stage;
+    stage.addWidget(&scene, 2);
+    stage.addWidget(&source, 1);
+    root.addLayout(&stage, 1);
     QLabel caption, result;
     caption.setTextFormat(Qt::PlainText);
     caption.setStyleSheet("font-weight:bold;font-size:16px");
@@ -324,6 +387,10 @@ int main(int argc, char **argv) {
     root.addWidget(&seek);
     QHBoxLayout row;
     root.addLayout(&row);
+    QCheckBox follow("同步源码");
+    follow.setChecked(true);
+    QObject::connect(&follow, &QCheckBox::toggled, &source, &QWidget::setVisible);
+    row.addWidget(&follow);
     QPushButton reset("重置"), prev("上一步"), play("播放"), next("下一步"), save("导出事件 JSON");
     play.setObjectName("primary");
     for (auto b : {&reset, &prev, &play, &next})
@@ -345,6 +412,7 @@ int main(int argc, char **argv) {
         if (frames.isEmpty())
             return;
         auto f = frames[i].toObject();
+        source.display(f["source"].toObject());
         scene.data = f["data"].toObject();
         scene.complete = f["op"] == "complete";
         scene.update();
@@ -413,6 +481,7 @@ int main(int argc, char **argv) {
         int requestId = ++serial;
         stop();
         frames = QJsonArray();
+        source.display({});
         scene.data = {};
         scene.update();
         caption.setText("正在读取仓颉事件…");
@@ -460,7 +529,8 @@ int main(int argc, char **argv) {
                 bool ok = scene.data["kind"].toString() == examples[k].kind;
                 for (int t = 0; t < frames.size(); t++) {
                     seek.setValue(t);
-                    ok = ok && scene.data == frames[t].toObject()["data"].toObject() &&
+                    ok = ok && source.matches(frames[t].toObject()["source"].toObject()) &&
+                         scene.data == frames[t].toObject()["data"].toObject() &&
                          !scene.grab().isNull();
                 }
                 ok = ok && scene.complete;
