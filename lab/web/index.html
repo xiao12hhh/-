@@ -6,6 +6,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eff4f6;color:#142f42;font:15px/1.5 "Microsoft YaHei",sans-serif}
 header{background:#112f41;color:white}main,header>div{width:min(1190px,94%);margin:auto}
+@media screen {html.embedded header{display:none}html.embedded nav{margin:12px 0}}
 header>div,section,nav,footer,form,.event{display:flex;align-items:center;gap:10px}header>div{height:66px;font-size:20px;font-weight:700}
 header i{position:relative;width:30px;height:26px;background:linear-gradient(30deg,transparent 45%,#6ee7ce 45% 55%,transparent 55%);border-left:6px solid #6ee7ce;border-right:6px solid #6ee7ce}
 header small{margin-left:auto;color:#a9c6d1;font:14px Consolas,monospace}nav{margin:21px 0;overflow:auto}
@@ -497,4 +498,14 @@ catalog.forEach(([name, kind], k) => {
 });
 document.querySelector('form').onsubmit = load;
 choose(0);
+if (window.parent !== window && location.search === '?embedded') {
+    document.documentElement.classList.add('embedded');
+    const workspace = 'http://127.0.0.1:18748';
+    window.addEventListener('message', (event) => {
+        if (event.origin === workspace && event.source === window.parent && event.data === 'pause') {
+            stop();
+        }
+    });
+    window.parent.postMessage('lab-ready', workspace);
+}
 </script></html>
