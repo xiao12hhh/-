@@ -5,8 +5,11 @@ const map = svg.append('g');
 const colors = ['#087668', '#ba510e', '#5446bb'];
 const zoom = d3
     .zoom()
-    .scaleExtent([1, 6])
-    .on('zoom', (e) => map.attr('transform', e.transform));
+    .scaleExtent([1, 25])
+    .on('zoom', (e) => {
+        map.attr('transform', e.transform);
+        if (layer) operations.scale(e.transform.k);
+    });
 svg.call(zoom);
 $('reset').onclick = () => svg.call(zoom.transform, d3.zoomIdentity);
 let selected = 0;
@@ -37,14 +40,10 @@ function base(c) {
             shape(g.coordinates, 'none', 'white', 4);
         }
         if (g.type === 'Polygon') {
-            shape(
-                g.coordinates[0],
-                f.kind === 'building' ? '#c1d2d4' : '#bfdcc5',
-                '#fff',
-                1
-            );
+            shape(g.coordinates[0], f.kind === 'building' ? '#c1d2d4' : '#bfdcc5', '#fff', 1);
         }
     }
+    operations.attach(map, xy, svg, zoom);
     layer = map.append('g');
 }
 function render() {
@@ -55,9 +54,7 @@ function render() {
         .selectAll('g')
         .data(fleet, (r) => r.id)
         .join('g');
-    const keys = fleet.flatMap((r) =>
-        r.queue.map((p) => JSON.stringify([p.x, p.z, p.name]))
-    );
+    const keys = fleet.flatMap((r) => r.queue.map((p) => JSON.stringify([p.x, p.z, p.name])));
     $('audit').textContent = `${keys.length} 个任务 · ${new Set(keys).size} 个不同站点`;
     groups.each(function (r, i) {
         const g = d3.select(this);
@@ -144,7 +141,7 @@ function render() {
             displayStatus = plan?.reason === 'budget_exceeded' ? '规划中' : '路径受阻';
         }
         card.append('strong').text(`${id} · ${displayStatus}`);
-        const target = queue[queueIndex]?.name || '默认路线';
+        const target = operations.home(id) ? '返航中' : queue[queueIndex]?.name || '默认路线';
         card.append('div').text(`目标 ${target}　电量 ${Math.round(battery)}%`);
     });
     $('hint').textContent = `${active.id} · 深色标记当前目标`;
@@ -153,7 +150,8 @@ function render() {
         .data(active.queue)
         .join('span')
         .attr('class', (p, i) => (i === active.queue_index ? 'active' : ''))
-        .text((p, i) => `${i + 1} ${p.name}`);
+        .text((p, i) => `${i + 1} ${p.category || ''} ${p.address || p.name}`);
+    operations.draw(active, layer);
     $('go').disabled = fleet.every((r) => r.status !== '待命');
     $('pause').disabled = fleet.every((r) => r.status === '待命');
 }
@@ -172,6 +170,7 @@ async function refresh(action) {
         if (action) {
             await d3.json(`/course/control/${action}`, { method: 'POST' });
         }
+        await operations.load();
         fleet = await d3.json('/api/robots', { signal: AbortSignal.timeout(6000) });
         render();
     } catch (e) {

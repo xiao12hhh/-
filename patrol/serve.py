@@ -12,7 +12,7 @@ CAMPUS = Path(os.environ.get("CAMPUS_ROOT", HERE.parent / "Campus-patrol")).reso
 for item in ["app/__init__.py", "app/main.py", "dist/index.html", "public/data/campus-local.json"]:
     if not (CAMPUS / item).is_file():
         raise FileNotFoundError(f"请设置 CAMPUS_ROOT 并构建校园前端，缺少 {CAMPUS / item}")
-os.environ["PATROL_HISTORY_DB"] = str(HERE / "course.sqlite3")
+os.environ["PATROL_HISTORY_DB"] = os.getenv("COURSE_DB", str(HERE / "course.sqlite3"))
 
 # The campus backend uses absolute app.* imports. Load only that package.
 package_file = CAMPUS / "app" / "__init__.py"
@@ -31,11 +31,13 @@ from app.main import app
 from app.services.robot_simulator import simulator, campus_grid, ROBOTS
 from app.services.pedestrians import populate
 from app.api.navigation import allocate
+import course_ops
 
 # Install the course routes before the existing catch-all 3D site.
 if not app.router.routes or app.router.routes[-1].name != "frontend":
     raise RuntimeError("校园前端路由顺序异常，未挂载巡检页面")
 site = app.router.routes.pop()
+app.include_router(course_ops.router)
 
 
 @app.post("/course/control/{action}")
@@ -54,11 +56,12 @@ async def prepare():
     populate(campus_grid(), ROBOTS, count=0)
     await allocate()
     simulator.control(None, "pause")
+    course_ops.install()
 
 
 app.mount("/course", StaticFiles(directory=HERE / "ui", html=True))
 app.router.routes.append(site)
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=18748, access_log=False)
+    uvicorn.run(app, host="127.0.0.1", port=int(os.getenv("COURSE_PORT", "18748")), access_log=False)
 
