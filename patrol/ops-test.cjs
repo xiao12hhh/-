@@ -3,7 +3,10 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const base = 'http://127.0.0.1:18752';
 (async () => {
-    const browser = await chromium.launch({ channel: 'msedge' });
+    const browser = await chromium.launch({
+        channel: 'msedge',
+        args: ['--enable-unsafe-swiftshader'],
+    });
     const page = await browser.newPage({ viewport: { width: 1440, height: 940 } });
     const errors = [];
     page.on('pageerror', (e) => {
@@ -13,7 +16,7 @@ const base = 'http://127.0.0.1:18752';
     page.on('response', (r) => {
         if (r.status() >= 400) console.error(r.url(), r.status());
     });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     const shot = (name) =>
         page.screenshot({ path: process.env.LAB_SHOTS + '/ops-' + name + '.png' });
     const click = (s) => page.click(s);
@@ -22,6 +25,17 @@ const base = 'http://127.0.0.1:18752';
     try {
         await page.goto(base + '/course/#patrol');
         await page.waitForSelector('#fleet button');
+        const scene = page.frameLocator('#scene');
+        await scene.locator('canvas').waitFor();
+        await page.waitForSelector('#loading', { state: 'hidden' });
+        await click('[data-view=near]');
+        await scene
+            .locator('button.primary', { hasText: '近距离第三人称' })
+            .waitFor({ state: 'attached' });
+        await click('[data-view=eye]');
+        await scene.getByText('退出第一人称', { exact: true }).waitFor({ state: 'attached' });
+        await click('[data-view=wide]');
+        await page.waitForTimeout(1500);
         await shot('start');
         await click('#go');
         await page.locator('#fleet button').nth(1).click();
@@ -41,6 +55,10 @@ const base = 'http://127.0.0.1:18752';
         await wait('#stack', '栈深 0');
         await tab('充电网络');
         await wait('#tree-count', '16 / 16');
+        await page.waitForSelector('#stage.expanded');
+        await click('#swap');
+        await page.waitForSelector('#stage:not(.expanded)');
+        await click('#swap');
         await shot('power');
         await click('#less');
         await wait('#tree-count', '15 / 16');

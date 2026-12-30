@@ -261,6 +261,11 @@ const operations = (() => {
             tab.setAttribute('aria-pressed', String(panel.id === tool));
             tab.onclick = () => {
                 tool = panel.id;
+                campusView.showMap(
+                    ['journal', 'backtrack', 'space', 'collision', 'plan', 'power'].includes(
+                        tool
+                    )
+                );
                 panels.forEach((p) => {
                     p.hidden = p !== panel;
                 });

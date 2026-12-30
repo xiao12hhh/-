@@ -1,8 +1,3 @@
-#patrol {
-    width: min(95%, 1520px);
-    margin: 14px auto;
-    padding: 0 6px 18px;
-}
 #patrol h1 {
     font-size: 24px;
 }
@@ -10,6 +5,7 @@
     padding: 6px 12px;
     font-size: 14px;
 }
+
 #patrol button:disabled {
     cursor: default;
 }
@@ -19,64 +15,6 @@
 .fields {
     display: flex;
     gap: 8px;
-}
-#fleet {
-    margin: 12px 0;
-}
-#fleet button {
-    flex: 1;
-    text-align: left;
-    border-left: 4px solid var(--ink);
-    min-width: 0;
-}
-#fleet button div {
-    font-size: 13px;
-    color: #52686e;
-}
-#tools {
-    overflow: auto;
-    gap: 5px;
-    padding: 4px;
-    background: #e0ebe8;
-    border-radius: 10px;
-}
-#tools button {
-    border: 0;
-    flex: 1;
-    background: transparent;
-    white-space: nowrap;
-    font-weight: bold;
-}
-#tools button[aria-pressed='true'] {
-    background: #12695f;
-    color: #fff;
-    outline: none;
-}
-#patrol article {
-    margin: 12px 0;
-    grid-template-columns: minmax(0, 1fr) 374px;
-    gap: 12px;
-}
-#patrol figure {
-    overflow: hidden;
-    position: relative;
-    padding: 14px;
-}
-#patrol svg {
-    height: clamp(350px, 48vh, 570px);
-    cursor: grab;
-    touch-action: none;
-}
-#patrol aside {
-    padding: 18px;
-    max-height: clamp(462px, calc(48vh + 112px), 682px);
-    overflow: auto;
-}
-#tool-id {
-    font-size: 13px;
-    color: #097264;
-    letter-spacing: 0.06em;
-    font-weight: bold;
 }
 .tool h2 {
     font-size: 20px;
@@ -157,25 +95,267 @@
 #hierarchy label {
     min-width: 0;
 }
-@media (max-width: 930px) {
-    #patrol article {
-        grid-template-columns: 1fr;
-    }
-    #patrol aside {
-        max-height: none;
-    }
-    #fleet button div {
+
+#patrol {
+    width: 100%;
+    padding: 16px 3% 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+#patrol section .actions {
+    margin-bottom: 0;
+}
+#tools {
+    background: white;
+    border: 1px solid #dfe7ec;
+    padding: 5px;
+    border-radius: 13px;
+    gap: 4px;
+    overflow: auto;
+    flex: none;
+}
+#tools button {
+    flex: 1;
+    white-space: nowrap;
+    border: none;
+}
+#tools button[aria-pressed='true'] {
+    background: #123d49;
+    color: white;
+}
+article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(342px, 26vw, 420px);
+    gap: 16px;
+    flex: 1;
+    min-height: 480px;
+}
+#patrol aside {
+    padding: 21px;
+    overflow: auto;
+    min-height: 0;
+}
+#tool-id {
+    font-size: 13px;
+    color: #06786a;
+    font-weight: 600;
+}
+.tool label {
+    margin: 16px 0 5px;
+}
+.tool select,
+.tool input {
+    margin-top: 6px;
+    padding: 9px;
+}
+#fleet {
+    margin-top: 12px;
+    gap: 12px;
+}
+#patrol #fleet button {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr auto;
+    text-align: left;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: 13px;
+}
+#fleet button[aria-pressed='true'] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+    background: color-mix(in srgb, var(--ink) 6%, white);
+}
+#fleet strong {
+    font-size: 16px;
+    letter-spacing: 0.04em;
+}
+#fleet strong:before {
+    content: '';
+    display: inline-block;
+    background: var(--ink);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+#fleet em,
+#fleet div,
+#fleet small {
+    font-style: normal;
+    color: #526b79;
+    font-size: 13px;
+    font-weight: 450;
+}
+#fleet div {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#fleet small:before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 8px;
+    border-radius: 3px;
+    margin-right: 5px;
+    background: linear-gradient(to right, var(--ink) var(--charge), #d6e1e6 var(--charge));
+}
+@media (max-width: 1050px) {
+    .location {
         display: none;
     }
-    #patrol svg {
-        height: 290px;
-        min-height: 0;
-    }
     #patrol #fleet button {
-        font-size: 12px;
-        padding: 6px;
+        padding: 9px;
+    }
+    #fleet small:before {
+        display: none;
     }
     #tools button {
+        flex: auto;
+    }
+}
+@media (max-width: 900px) {
+    article {
+        display: flex;
+        flex-direction: column;
+        min-height: auto;
+    }
+    #stage {
         flex: none;
+        height: 50vh;
+        min-height: 330px;
+    }
+    #patrol {
+        padding: 12px;
+        display: block;
+    }
+    #tools,
+    article {
+        margin-top: 12px;
+    }
+    #patrol aside {
+        overflow: visible;
+    }
+    #audit,
+    .brand small {
+        display: none;
+    }
+    .workspace {
+        justify-content: space-between;
+    }
+    #patrol h1 {
+        font-size: 19px;
+    }
+    #stage:not(.expanded) figure,
+    .expanded #campus,
+    #patrol #swap {
+        width: 32%;
+    }
+}
+@media (max-width: 610px) {
+    .workspace {
+        min-height: 52px;
+    }
+    .brand {
+        font-size: 16px;
+        gap: 5px;
+    }
+    nav {
+        gap: 14px;
+        font-size: 13px;
+    }
+    section {
+        gap: 4px;
+    }
+    #patrol #go,
+    #patrol #pause,
+    #patrol #cameras button {
+        font-size: 12px;
+        padding: 6px 8px;
+    }
+    #patrol h1 {
+        font-size: 16px;
+    }
+    #fleet {
+        gap: 5px;
+    }
+    #patrol #fleet button {
+        display: block;
+        padding: 8px;
+    }
+    #fleet strong,
+    #fleet div,
+    #fleet em,
+    #fleet small {
+        font-size: 11px;
+    }
+    #fleet em {
+        display: none;
+    }
+    #fleet small:before {
+        display: inline-block;
+    }
+    #cameras {
+        top: 9px;
+        left: 8px;
+    }
+    .full {
+        top: 9px;
+        right: 8px;
+        font-size: 11px;
+    }
+    #stage:not(.expanded) figure,
+    .expanded #campus,
+    #patrol #swap {
+        width: 40%;
+        bottom: 9px;
+        left: 9px;
+    }
+    .expanded figure small {
+        padding-left: 42%;
+        font-size: 11px;
+    }
+}
+
+#patrol #swap {
+    backdrop-filter: none;
+}
+article {
+    grid-template-rows: minmax(0, 1fr);
+}
+#tools button[aria-pressed='true']:hover {
+    background: #123d49;
+}
+#patrol .tool button:hover:not(:disabled) {
+    border-color: #0a907c;
+    filter: brightness(0.95);
+}
+#stage:not(.expanded) figure svg {
+    height: 100%;
+    width: 100%;
+}
+#patrol #swap:hover {
+    background: linear-gradient(transparent 56%, #082538e8);
+}
+.workspace nav a {
+    display: flex;
+    align-items: center;
+}
+.workspace nav a[aria-current]:after {
+    bottom: 0;
+}
+@media (max-width: 610px) {
+    #tools {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+    }
+    #patrol #tools button {
+        padding: 5px 0;
+        font-size: 12px;
     }
 }

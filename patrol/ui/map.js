@@ -1,6 +1,6 @@
 // Copyright (c) 2026 xiao12hhh
 const $ = (id) => document.getElementById(id);
-const svg = d3.select('svg');
+const svg = d3.select('#stage figure svg');
 const map = svg.append('g');
 const colors = ['#087668', '#ba510e', '#5446bb'];
 const zoom = d3
@@ -49,7 +49,7 @@ function base(c) {
 function render() {
     const active = fleet[selected];
     $('status').textContent =
-        `仿真在线 · ${fleet.filter((r) => r.status === '巡检中').length} 台巡检中 · ${new Date().toLocaleTimeString()}`;
+        `本地仿真 · ${fleet.filter((r) => r.status === '巡检中').length} 台巡检中 · ${new Date().toLocaleTimeString()}`;
     const groups = layer
         .selectAll('g')
         .data(fleet, (r) => r.id)
@@ -123,6 +123,7 @@ function render() {
         .style('--ink', (r, i) => colors[i])
         .on('click', (_, r) => {
             selected = fleet.indexOf(r);
+            campusView.select(r.id);
             render();
         });
     cards.each(function ({
@@ -140,9 +141,13 @@ function render() {
         if (blocked && status === '巡检中') {
             displayStatus = plan?.reason === 'budget_exceeded' ? '规划中' : '路径受阻';
         }
-        card.append('strong').text(`${id} · ${displayStatus}`);
+        card.append('strong').text(id);
+        card.append('em').text(displayStatus);
         const target = operations.home(id) ? '返航中' : queue[queueIndex]?.name || '默认路线';
-        card.append('div').text(`目标 ${target}　电量 ${Math.round(battery)}%`);
+        card.append('div').text(`目标 · ${target}`);
+        card.append('small')
+            .text(Math.round(battery) + '%')
+            .style('--charge', battery + '%');
     });
     $('hint').textContent = `${active.id} · 深色标记当前目标`;
     d3.select('#queue')
