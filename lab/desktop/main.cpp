@@ -37,6 +37,96 @@ struct Canvas {
         if (!label.isEmpty())
             text(x, y, label, fg[type], size);
     }
+    void diagram(const QJsonObject &d) {
+        auto points = d["points"].toArray(), edges = d["edges"].toArray(), table = d["table"].toArray();
+        bool graph = !table.isEmpty(), multi = d["kind"] == "btree";
+        int levels = d["levels"].toInt(), cols = d["cols"].toInt();
+        double radius = levels > 5 ? 16 : 24;
+        QMap<int, QPointF> coords;
+        for (auto v : points) {
+            auto pt = v.toArray();
+            int id = pt[0].toInt();
+            double t = (id - 1) * 6.283185307 / points.size() - 1.570796327;
+            if (graph)
+                coords[id] = {273 + 202 * cos(t), 179 + 140 * sin(t)};
+            else
+                coords[id] = {(pt[2].toInt() + (multi ? 1. : 0.5)) * 1080 / cols,
+                              levels == 1 ? 179. : 35. + pt[3].toInt() * 268. / (levels - 1)};
+        }
+        for (auto v : edges) {
+            auto e = v.toArray();
+            int u = e[0].toInt(), w = e[1].toInt();
+            QPointF a = coords[u], b = coords[w];
+            auto dir = (b - a) / QLineF(a, b).length();
+            if (d["directed"].toBool()) {
+                for (auto other : edges) {
+                    auto pair = other.toArray();
+                    if (pair[0].toInt() == w && pair[1].toInt() == u) {
+                        auto shift = QPointF(-dir.y(), dir.x()) * 13;
+                        a += shift;
+                        b += shift;
+                        break;
+                    }
+                }
+            }
+            auto color = e[3] == "active" ? hot : e[3] == "done" ? green : QColor("#92abb9");
+            line(a, b, color, e[3] == "" ? 2 : 5);
+            if (d["directed"].toBool())
+                arrow(b - dir * 42, b - dir * 26, color);
+            if (graph) {
+                auto q = a + (b - a) * 0.4;
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor("#f7fafc"));
+                p.drawEllipse(q, 14., 14.);
+                text(q.x(), q.y(), QString::number(e[2].toInt()), e[3] == "" ? ink : color, 18);
+            }
+        }
+        const QStringList shades = {"#236aa1", "#008571", "#8354ad", "#ba681d",
+                                    "#b63365", "#3e766c", "#5665aa", "#865929"};
+        for (auto v : points) {
+            auto pt = v.toArray();
+            int id = pt[0].toInt();
+            auto label = pt[1].toString(), tone = pt[4].toString();
+            auto pos = coords[id];
+            bool active = d["focus"].toInt() == id;
+            if (multi) {
+                auto keys = label.split(',');
+                for (int j = 0; j < keys.size(); j++)
+                    box(pos.x() + (j - (keys.size() - 1) / 2.) * 60, pos.y(), 60, 44, keys[j],
+                        active ? Active : Normal, 19);
+            } else {
+                QColor fill = Qt::white;
+                if (tone.startsWith("level"))
+                    fill = QColor(shades[tone.mid(5).toInt()]);
+                if (tone == "red")
+                    fill = QColor("#be304c");
+                if (tone == "black")
+                    fill = QColor("#152e41");
+                if (tone == "open")
+                    fill = QColor("#8354ad");
+                if (tone == "done")
+                    fill = green;
+                p.setPen(QPen(active ? QColor("#fa932a") : QColor("#92b6bf"), active ? 6 : 2));
+                p.setBrush(fill);
+                p.drawEllipse(pos, radius, radius);
+                text(pos.x(), pos.y(), label, tone.isEmpty() ? ink : QColor(Qt::white),
+                     qMin(21, int(radius * 3 / label.size())));
+            }
+            text(pos.x(), pos.y() + radius + 13, pt[5].toString(), active ? hot : muted, 16);
+        }
+        if (points.isEmpty())
+            text(540, 179, "空树", muted, 24);
+        if (graph) {
+            p.fillRect(QRectF(533, 8, 540, 342), QColor("#e6eff4"));
+            QFont font("Consolas");
+            font.setPixelSize(d["kind"] == "floyd" ? 18 : 21);
+            p.setFont(font);
+            for (int i = 0; i < table.size(); i++) {
+                p.setPen(i == 0 ? green : ink);
+                p.drawText(QPointF(551, 49 + 33 * i), table[i].toString());
+            }
+        }
+    }
     void links(QJsonObject d, QVector<int> ids) {
         bool both = d["kind"] == "double";
         int stray = d["detached"].toInt(), focus = d["focus"].toInt();
@@ -209,6 +299,8 @@ struct Diagram : QWidget {
         return ids;
     }
     QString result() const {
+        if (data.contains("points"))
+            return data["result"].toString();
         QStringList values;
         if (data.contains("nodes")) {
             for (int id : order())
@@ -233,7 +325,9 @@ struct Diagram : QWidget {
         p.scale(scale, scale);
         Canvas c{p};
         auto a = data["a"].toArray();
-        if (data.contains("nodes"))
+        if (data.contains("points"))
+            c.diagram(data);
+        else if (data.contains("nodes"))
             c.links(data, order());
         else if (data["kind"] == "hash")
             c.buckets(data, a);
@@ -259,6 +353,47 @@ const QVector<Example> examples = {
     {"哈希表", "hash", "12,7,17,8,4", 23, {"put 插入", "find 查找", "erase 删除"}},
     {"快速排序", "quick", "42,18,76,5,31,64,90,27", 0, {"quick 升序排列"}},
     {"堆排序", "heap", "18,42,9,67,34,51,26,12", 0, {"heap 升序排列"}},
+    {"二叉树",
+     "binary",
+     "12,7,24,4,9",
+     18,
+     {"binary_add 插入", "binary_del 删除", "binary_walk 中序遍历"}},
+    {"二叉排序树",
+     "bst",
+     "30,15,48,7,21,39,56",
+     30,
+     {"bst_del 删除", "bst_add 插入", "bst_walk 中序遍历"}},
+    {"AVL 树", "avl", "30,10", 20, {"avl_add 插入", "avl_del 删除", "avl_walk 中序遍历"}},
+    {"B 树", "btree", "10,20,30,40,50,60,70,80", 10, {"btree_del 删除", "btree_add 插入"}},
+    {"红黑树", "rb", "7,3,18,10,22,8,11,26", 3, {"rb_del 删除", "rb_add 插入", "rb_walk 中序遍历"}},
+    {"深度优先",
+     "dfs",
+     "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8",
+     1,
+     {"dfs_run 深度优先遍历"}},
+    {"广度优先",
+     "bfs",
+     "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8",
+     1,
+     {"bfs_run 广度优先遍历"}},
+    {"拓扑排序", "topo", "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8", 1, {"topo_run 拓扑排序"}},
+    {"Prim", "prim", "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8", 1, {"prim_run 最小生成树"}},
+    {"Kruskal",
+     "kruskal",
+     "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8",
+     1,
+     {"kruskal_run 最小生成树"}},
+    {"关键路径",
+     "critical",
+     "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8",
+     1,
+     {"critical_run 关键路径"}},
+    {"Dijkstra",
+     "dijkstra",
+     "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8",
+     1,
+     {"dijkstra_run 单源最短路"}},
+    {"Floyd", "floyd", "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8", 1, {"floyd_run 全源最短路"}},
 };
 class SourcePanel : public QWidget {
     QLabel title;
@@ -286,7 +421,8 @@ class SourcePanel : public QWidget {
         if (active < 0 || active >= rows.size())
             return;
         title.setText(QString("仓颉源码     %1  ·  L%2")
-                          .arg(source["file"].toString()).arg(rows[active].toArray()[0].toInt()));
+                          .arg(source["file"].toString())
+                          .arg(rows[active].toArray()[0].toInt()));
         int indent = 100;
         for (const auto &row : rows) {
             const auto text = row.toArray()[1].toString();
@@ -323,7 +459,7 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QWidget window;
     window.setWindowTitle("数据结构实验室  /  Qt 6");
-    window.resize(1300, 740);
+    window.resize(1370, 815);
     window.setMinimumSize(980, 610);
     window.setStyleSheet(R"(
         QWidget{font:15px 'Microsoft YaHei';color:#1c4055;background:white}
@@ -342,12 +478,15 @@ int main(int argc, char **argv) {
     title.setStyleSheet(
         "background:#112f41;color:white;font-size:20px;font-weight:bold;padding:12px;border-radius:8px");
     root.addWidget(&title);
-    QHBoxLayout tabs;
+    QGridLayout tabs;
+    tabs.setSpacing(4);
     root.addLayout(&tabs);
     QButtonGroup group;
     for (int k = 0; k < examples.size(); k++) {
-        auto b = new QPushButton(QString("0%1  ").arg(k + 1) + examples[k].name);
-        tabs.addWidget(b, 1);
+        auto b = new QPushButton(QString("%1 ").arg(k + 1, 2, 10, QChar(48)) + examples[k].name);
+        tabs.addWidget(b, k / 10, k % 10);
+        b->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        b->setStyleSheet("font-size:14px;padding:6px 1px");
         b->setCheckable(true);
         group.addButton(b, k);
     }
@@ -355,15 +494,16 @@ int main(int argc, char **argv) {
     root.addLayout(&form);
     QLineEdit input;
     input.setPlaceholderText("逗号分隔，最多 10 个整数");
-    input.setMaxLength(80);
+    input.setMaxLength(400);
     QComboBox op;
     QSpinBox index, value;
-    index.setRange(1, 11);
+    index.setRange(1, 21);
     value.setRange(-999, 999);
     QLabel position("位置"), number("数值");
     QPushButton run("生成步骤");
     run.setObjectName("primary");
-    form.addWidget(new QLabel("初始数据"));
+    QLabel description("初始数据");
+    form.addWidget(&description);
     form.addWidget(&input, 1);
     form.addWidget(&op);
     form.addWidget(&position);
@@ -465,11 +605,26 @@ int main(int argc, char **argv) {
             QMessageBox::warning(&window, "导出失败", file.errorString());
     });
     auto needsValue = [&] {
-        return QStringList{"insert", "dinsert", "push", "alternate", "frontIn",
-                           "backIn", "put",     "find", "erase"}
-            .contains(op.currentData().toString());
+        auto mode = op.currentData().toString();
+        return mode.endsWith("_add") || mode.endsWith("_del") ||
+               QStringList{"dfs_run", "bfs_run", "prim_run",  "dijkstra_run", "insert",
+                           "dinsert", "push",    "alternate", "frontIn",      "backIn",
+                           "put",     "find",    "erase"}
+                   .contains(op.currentData().toString());
     };
     QObject::connect(&op, &QComboBox::currentIndexChanged, [&] {
+        auto mode = op.currentData().toString();
+        auto values = input.text().split(',');
+        if (mode.endsWith("_del") && !values.contains(value.text()))
+            value.setValue(values.first().toInt());
+        if (mode.endsWith("_add") && values.contains(value.text())) {
+            int v = 0;
+            while (values.contains(QString::number(v)))
+                v++;
+            value.setValue(v);
+        }
+        position.setVisible(group.checkedId() < 2 || mode == "binary_add");
+        index.setVisible(group.checkedId() < 2 || mode == "binary_add");
         value.setVisible(needsValue());
         number.setVisible(needsValue());
     });
@@ -493,7 +648,12 @@ int main(int argc, char **argv) {
         req.setTransferTimeout(5000);
         auto values =
             input.text().trimmed().replace("，", ",").replace(QRegularExpression("\\s*,\\s*"), ",");
-        if (!values.isEmpty() &&
+        if (group.checkedId() >= 12 &&
+            !QRegularExpression("^[0-9]+(,[0-9]+-[0-9]+-[0-9]+)*$").match(values).hasMatch()) {
+            caption.setText("图格式示例：3,1-2-4,2-3-5");
+            return;
+        }
+        if (group.checkedId() < 12 && !values.isEmpty() &&
             !QRegularExpression("^-?[0-9]+(?:,-?[0-9]+)*$").match(values).hasMatch()) {
             caption.setText("请用逗号分隔整数");
             return;
@@ -513,8 +673,10 @@ int main(int argc, char **argv) {
             frames = QJsonDocument::fromJson(bytes).array();
             if (frames.isEmpty()) {
                 caption.setText(bytes.isEmpty() ? "请先启动仓颉服务" : QString::fromUtf8(bytes));
-                if (test)
+                if (test) {
+                    qWarning() << caption.text() << op.currentData();
                     app.exit(2);
+                }
                 return;
             }
             reset.setEnabled(true);
@@ -530,8 +692,7 @@ int main(int argc, char **argv) {
                 for (int t = 0; t < frames.size(); t++) {
                     seek.setValue(t);
                     ok = ok && source.matches(frames[t].toObject()["source"].toObject()) &&
-                         scene.data == frames[t].toObject()["data"].toObject() &&
-                         !scene.grab().isNull();
+                         scene.data == frames[t].toObject()["data"].toObject() && !scene.grab().isNull();
                 }
                 ok = ok && scene.complete;
                 if (k <= 1) {
@@ -550,7 +711,7 @@ int main(int argc, char **argv) {
                 }
                 if (k == 4)
                     ok = ok && scene.data["cap"].toInt() == (op.currentIndex() == 0 ? 11 : 5);
-                if (k >= 5)
+                if (k == 5 || k == 6)
                     for (int t = 1; t < scene.data["a"].toArray().size(); t++) {
                         auto a = scene.data["a"].toArray();
                         ok = ok && a[t - 1].toInt() <= a[t].toInt();
@@ -583,7 +744,13 @@ int main(int argc, char **argv) {
         const auto &e = examples[k];
         input.setText(e.input);
         value.setValue(e.value);
-        index.setValue(2);
+        index.setValue(k == 7 ? 6 : 2);
+        position.setText(k == 7 ? "层序位置" : "位置");
+        description.setText(k >= 12 ? "顶点数,起点-终点-权重,…" : "初始数据");
+        number.setText(k >= 12 ? "起点" : "数值");
+        input.setToolTip(k >= 12
+                             ? "1 至 7 个顶点，权重 0 至 99。Prim 与 Kruskal 使用无向图，其余使用有向图"
+                             : "逗号分隔，最多 10 个整数");
         position.setVisible(k < 2);
         index.setVisible(k < 2);
         op.clear();

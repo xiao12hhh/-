@@ -9,7 +9,7 @@
         notice.textContent = '正在连接仓颉实验服务…';
         lab.src = origin + '/?embedded';
         timeout = setTimeout(() => {
-            notice.textContent = '未连接到算法服务，请启动七算法实验服务后重试。';
+            notice.textContent = '未连接到算法服务，请启动算法实验服务后重试。';
             const retry = document.createElement('button');
             retry.textContent = '重新连接';
             retry.onclick = connect;

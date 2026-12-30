@@ -22,7 +22,28 @@ const fs = require('node:fs');
             );
             return frames;
         }
-        for (const kind of ['single', 'double', 'stack', 'deque', 'hash', 'quick', 'heap']) {
+        for (const kind of [
+            'single',
+            'double',
+            'stack',
+            'deque',
+            'hash',
+            'quick',
+            'heap',
+            'binary',
+            'bst',
+            'avl',
+            'btree',
+            'rb',
+            'dfs',
+            'bfs',
+            'topo',
+            'prim',
+            'kruskal',
+            'critical',
+            'dijkstra',
+            'floyd',
+        ]) {
             const initial = await generate(() => page.click('#' + kind));
             const actions = await page.locator('#mode option').allTextContents();
             for (let k = 0; k < actions.length; k++) {
@@ -39,7 +60,10 @@ const fs = require('node:fs');
                 for (const [t, frame] of frames.entries()) {
                     await jump(t);
                     const { rows, active } = frame.source;
-                    assert.equal(await page.innerText('#code [aria-current] span'), String(rows[active][0]));
+                    assert.equal(
+                        await page.innerText('#code [aria-current] span'),
+                        String(rows[active][0])
+                    );
                 }
                 await jump(middle);
                 await page.uncheck('#follow');
@@ -55,7 +79,10 @@ const fs = require('node:fs');
                 assert.equal(await page.innerText('#op'), 'complete');
                 await page.click('#prev');
                 const back = frames.at(-2).source;
-                assert.equal(await page.innerText('#code [aria-current] span'), String(back.rows[back.active][0]));
+                assert.equal(
+                    await page.innerText('#code [aria-current] span'),
+                    String(back.rows[back.active][0])
+                );
                 assert.equal(await page.innerText('#msg'), frames.at(-2).caption);
                 await page.click('#reset');
                 assert.equal(await page.inputValue('#bar'), '0');
@@ -69,6 +96,7 @@ const fs = require('node:fs');
                 count++;
             }
         }
+        await generate(() => page.click('#heap'));
         await page.fill('#values', '-5，0，-5,999');
         const custom = await generate(() => page.click('[type=submit]'));
         assert.deepEqual(custom.at(-1).data.a, [-5, -5, 0, 999]);

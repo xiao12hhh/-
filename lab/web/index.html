@@ -40,15 +40,22 @@ main{width:min(1480px,96%)}
 #toggle{display:flex;align-items:center;gap:7px;color:#00786f;font-size:14px;cursor:pointer;white-space:nowrap}
 #follow{margin:0;width:16px;height:16px;cursor:pointer;accent-color:#00786f}
 @media(max-width:1000px){.stage{grid-template-columns:1fr}#code{height:170px}.stage svg{min-width:530px}}
+nav{display:grid;grid-template-columns:repeat(10,minmax(100px,1fr));gap:4px;margin:12px 0}
+nav button{font-size:14px;padding:8px 4px;background:#fff}
+nav span{font-size:12px;margin-right:5px}
+nav button:nth-child(n+8):nth-child(-n+12):not(.active){color:#655097}
+nav button:nth-child(n+13):not(.active){color:#006b61}
+@media(max-width:1100px){nav{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:640px){nav{display:flex;flex-wrap:wrap;max-height:125px}nav button{min-width:104px}}
 </style>
-<header><div><i></i>数据结构实验室<small>CANGJIE　/　D3.JS　　01 — 07</small></div></header>
+<header><div><i></i>数据结构实验室<small>CANGJIE　/　D3.JS　　01 — 20</small></div></header>
 <main><nav aria-label="算法"></nav><article>
 <section><h1></h1><small id="tip"></small><label id="toggle"><input id="follow" type="checkbox" checked> 同步源码</label></section>
 <form>
-<label>初始数据 · 逗号分隔，最多 10 个整数<input id="values" maxlength="80" placeholder="允许空结构，排序至少一个数"></label>
+<label><span id="format">初始数据</span><input id="values" maxlength="400" placeholder="允许空结构，排序至少一个数"></label>
 <label>操作<select id="mode"></select></label>
-<label>位置（从 1 起）<input id="pos" type="number" min="1" max="11" required></label>
-<label>数值<input id="val" type="number" min="-999" max="999" required></label>
+<label><span id="posLabel">位置</span><input id="pos" type="number" min="1" max="21" required></label>
+<label><span id="keyLabel">数值</span><input id="val" type="number" min="-999" max="999" required></label>
 <button type="submit" class="primary">生成步骤</button></form>
 <div class="stage">
 <figure><svg viewBox="0 0 1080 358" aria-label="算法状态图"></svg></figure>
@@ -80,6 +87,77 @@ const catalog = [
     ['哈希表', 'hash', '12,7,17,8,4', 23, 'put 插入', 'find 查找', 'erase 删除'],
     ['快速排序', 'quick', '42,18,76,5,31,64,90,27', 0, 'quick 升序排列'],
     ['堆排序', 'heap', '18,42,9,67,34,51,26,12', 0, 'heap 升序排列'],
+    [
+        '二叉树',
+        'binary',
+        '12,7,24,4,9',
+        18,
+        'binary_add 插入',
+        'binary_del 删除',
+        'binary_walk 中序遍历',
+    ],
+    [
+        '二叉排序树',
+        'bst',
+        '30,15,48,7,21,39,56',
+        30,
+        'bst_del 删除',
+        'bst_add 插入',
+        'bst_walk 中序遍历',
+    ],
+    ['AVL 树', 'avl', '30,10', 20, 'avl_add 插入', 'avl_del 删除', 'avl_walk 中序遍历'],
+    ['B 树', 'btree', '10,20,30,40,50,60,70,80', 10, 'btree_del 删除', 'btree_add 插入'],
+    ['红黑树', 'rb', '7,3,18,10,22,8,11,26', 3, 'rb_del 删除', 'rb_add 插入', 'rb_walk 中序遍历'],
+    [
+        '深度优先',
+        'dfs',
+        '6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8',
+        1,
+        'dfs_run 深度优先遍历',
+    ],
+    [
+        '广度优先',
+        'bfs',
+        '6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8',
+        1,
+        'bfs_run 广度优先遍历',
+    ],
+    [
+        '拓扑排序',
+        'topo',
+        '6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8',
+        1,
+        'topo_run 拓扑排序',
+    ],
+    ['Prim', 'prim', '6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8', 1, 'prim_run 最小生成树'],
+    [
+        'Kruskal',
+        'kruskal',
+        '6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8',
+        1,
+        'kruskal_run 最小生成树',
+    ],
+    [
+        '关键路径',
+        'critical',
+        '6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8',
+        1,
+        'critical_run 关键路径',
+    ],
+    [
+        'Dijkstra',
+        'dijkstra',
+        '6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8',
+        1,
+        'dijkstra_run 单源最短路',
+    ],
+    [
+        'Floyd',
+        'floyd',
+        '6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8',
+        1,
+        'floyd_run 全源最短路',
+    ],
 ];
 const hints = [
     '沿 head 读取 · 橙色为当前操作',
@@ -89,6 +167,19 @@ const hints = [
     '链地址法 · 不重复插入 · 装填因子超过 1 前扩容',
     '首元素作基准 · 紫色为基准 · 橙色为指针',
     '大顶堆 · 数组与树同步 · 绿色为有序区',
+    '初始序列按层排列 · 位置 2p 为左子，2p+1 为右子',
+    '比较路径 · 双分支删除使用中序后继',
+    'BF = 左高 − 右高 · 支持 LL、LR、RL、RR',
+    '四阶 B 树 · 每页 1 至 3 键 · 分裂、借位、合并',
+    '红黑着色 · 黑色空叶省略 · 删除时修复双黑',
+    '有向图 · 紫色在栈，绿色已完成',
+    '有向图 · 同层同色 · 右侧为队列',
+    '有向图 · 依次输出零入度顶点，检查环',
+    '无向图 · 绿色为入树边 · 0 表示无前驱',
+    '无向图 · 按权取边，同色同集合',
+    '有向无环图 · 正推最早时间，逆推最迟时间',
+    '有向图 · 非负权 · 绿色为已确定，0 表示无前驱',
+    '有向图 · 每格为距离 / 下一跳，∞ 表示不可达',
 ];
 const $ = (id) => document.getElementById(id);
 const svg = d3.select('svg');
@@ -153,6 +244,113 @@ function arrow(x, y, u, v, c) {
         line(u, v, u - 8 * Math.cos(t), v - 8 * Math.sin(t), c);
     }
 }
+function diagram(d) {
+    const graph = d.table.length > 0;
+    const coords = new Map();
+    const radius = d.levels > 5 ? 16 : 24;
+    const shades = [
+        '#236aa1',
+        '#008571',
+        '#8354ad',
+        '#ba681d',
+        '#b63365',
+        '#3e766c',
+        '#5665aa',
+        '#865929',
+    ];
+    for (const [id, , col, depth] of d.points) {
+        const t = ((id - 1) * 2 * Math.PI) / d.points.length - Math.PI / 2;
+        const x = d.kind === 'btree' ? ((col + 1) * 1080) / d.cols : ((col + 0.5) * 1080) / d.cols;
+        const y = d.levels === 1 ? 179 : 35 + (depth * 268) / (d.levels - 1);
+        coords.set(id, graph ? [273 + 202 * Math.cos(t), 179 + 140 * Math.sin(t)] : [x, y]);
+    }
+    for (const [a, b, w, tone] of d.edges) {
+        const [x, y] = coords.get(a);
+        const [u, v] = coords.get(b);
+        const angle = Math.atan2(v - y, u - x);
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        const shift = d.directed && d.edges.some(([s, t]) => s === b && t === a) ? 13 : 0;
+        const color = tone === 'active' ? hot : tone === 'done' ? green : '#92abb9';
+        const startX = x - dy * shift,
+            startY = y + dx * shift;
+        const endX = u - dy * shift,
+            endY = v + dx * shift;
+        line(startX, startY, endX, endY, color, tone ? 5 : 2);
+        if (d.directed) {
+            arrow(endX - dx * 42, endY - dy * 42, endX - dx * 26, endY - dy * 26, color);
+        }
+        if (graph) {
+            const tx = startX + (u - x) * 0.4,
+                ty = startY + (v - y) * 0.4;
+            svg.append('circle')
+                .attr('cx', tx)
+                .attr('cy', ty)
+                .attr('r', 14)
+                .attr('fill', '#f7fafc');
+            text(tx, ty, w, tone ? color : ink, 18);
+        }
+    }
+    for (const [id, label, , , tone, note] of d.points) {
+        const [x, y] = coords.get(id);
+        const active = d.focus === id;
+        if (d.kind === 'btree') {
+            const keys = label.split(',');
+            keys.forEach((key, k) =>
+                box(
+                    x + (k - (keys.length - 1) / 2) * 60,
+                    y,
+                    60,
+                    44,
+                    key,
+                    active ? 'active' : 'normal',
+                    19
+                )
+            );
+        } else {
+            const fill = tone.startsWith('level')
+                ? shades[Number(tone.slice(5))]
+                : { red: '#be304c', black: '#152e41', open: purple, done: green }[tone] || '#fff';
+            svg.append('circle')
+                .attr('cx', x)
+                .attr('cy', y)
+                .attr('r', radius)
+                .attr('fill', fill)
+                .attr('stroke', active ? '#fa932a' : '#92b6bf')
+                .attr('stroke-width', active ? 6 : 2);
+            text(
+                x,
+                y,
+                label,
+                tone ? 'white' : ink,
+                Math.min(21, Math.floor((radius * 3) / label.length))
+            );
+        }
+        if (note) text(x, y + radius + 13, note, active ? hot : muted, 16);
+    }
+    if (!d.points.length) text(540, 179, '空树', muted, 24);
+    if (graph) {
+        svg.append('rect')
+            .attr('x', 533)
+            .attr('y', 8)
+            .attr('width', 540)
+            .attr('height', 342)
+            .attr('rx', 15)
+            .attr('fill', '#e6eff4');
+        d.table.forEach((s, k) =>
+            svg
+                .append('text')
+                .attr('x', 551)
+                .attr('y', 43 + 33 * k)
+                .attr('fill', k === 0 ? green : ink)
+                .style('font-family', 'Consolas, monospace')
+                .style('white-space', 'pre')
+                .attr('font-size', d.kind === 'floyd' ? 18 : 21)
+                .text(s)
+        );
+    }
+    return d.result;
+}
 function links(d) {
     const nodes = new Map(d.nodes.map((n) => [n.id, n]));
     const ids = [];
@@ -194,13 +392,7 @@ function links(d) {
             line(startX, bend, endX, bend, color);
             arrow(endX, bend, endX, y + dir * 24, color);
         } else {
-            arrow(
-                x + (dir * w) / 2,
-                y + offset,
-                u - dir * (to ? w / 2 : 25),
-                v + offset,
-                color
-            );
+            arrow(x + (dir * w) / 2, y + offset, u - dir * (to ? w / 2 : 25), v + offset, color);
         }
     }
     for (const n of d.nodes) {
@@ -271,11 +463,7 @@ function arrays(d, op) {
             text(540, 201, '全部元素已归位', green, 24);
         }
     } else if (quick) {
-        text(
-            540,
-            23,
-            `${stats}     递归深度 ${d.ranges.length}     基准 ${a[d.pivot] ?? '—'}`
-        );
+        text(540, 23, `${stats}     递归深度 ${d.ranges.length}     基准 ${a[d.pivot] ?? '—'}`);
         if (d.i >= 0) {
             text(x(d.i), 144, d.i === d.j ? 'i = j' : 'i', hot);
             if (d.i !== d.j) {
@@ -296,13 +484,7 @@ function arrays(d, op) {
             );
         });
         if (!d.ranges.length) {
-            text(
-                540,
-                224,
-                op === 'complete' ? '所有分区已完成' : '准备进行第一次分区',
-                green,
-                21
-            );
+            text(540, 224, op === 'complete' ? '所有分区已完成' : '准备进行第一次分区', green, 21);
         }
     } else {
         const stack = d.kind === 'stack';
@@ -372,8 +554,10 @@ function showCode(source) {
         code.append(row);
     });
     const current = code.children[active];
-    code.scrollTop = current.offsetTop - code.firstElementChild.offsetTop
-        + (current.offsetHeight - code.clientHeight) / 2;
+    code.scrollTop =
+        current.offsetTop -
+        code.firstElementChild.offsetTop +
+        (current.offsetHeight - code.clientHeight) / 2;
 }
 $('follow').onchange = () => {
     $('source').hidden = !$('follow').checked;
@@ -388,7 +572,9 @@ function draw() {
     showCode(f.source);
     const d = f.data;
     let result;
-    if (d.nodes) {
+    if (d.points) {
+        result = diagram(d);
+    } else if (d.nodes) {
         result = links(d);
     } else if (d.kind === 'hash') {
         result = hash(d);
@@ -449,23 +635,45 @@ $('export').onclick = () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 function options() {
-    const needs = [
-        'insert',
-        'dinsert',
-        'push',
-        'frontIn',
-        'backIn',
-        'alternate',
-        'put',
-        'find',
-        'erase',
-    ].includes($('mode').value);
+    const mode = $('mode').value;
+    const needs =
+        /_(add|del)$/.test(mode) ||
+        ['dfs_run', 'bfs_run', 'prim_run', 'dijkstra_run'].includes(mode) ||
+        [
+            'insert',
+            'dinsert',
+            'push',
+            'frontIn',
+            'backIn',
+            'alternate',
+            'put',
+            'find',
+            'erase',
+        ].includes($('mode').value);
     $('val').disabled = !needs;
     $('val').parentElement.hidden = !needs;
-    $('pos').disabled = page > 1;
-    $('pos').parentElement.hidden = page > 1;
+    $('pos').disabled = page > 1 && mode !== 'binary_add';
+    $('pos').parentElement.hidden = $('pos').disabled;
+    $('format').textContent =
+        page >= 12
+            ? '顶点数（1–7），起点-终点-权重，…（权重 0–99）'
+            : '初始数据 · 最多 10 个整数，逗号分隔';
+    $('posLabel').textContent = page === 7 ? '层序位置' : '位置（从 1 起）';
+    $('keyLabel').textContent = page >= 12 ? '起点' : '数值';
 }
-$('mode').onchange = options;
+$('mode').onchange = () => {
+    options();
+    const values = $('values').value.split(/[,，]/).map(Number);
+    if ($('mode').value.endsWith('_del') && !values.includes(Number($('val').value)))
+        $('val').value = values[0];
+    if ($('mode').value.endsWith('_add') && values.includes(Number($('val').value))) {
+        let v = 0;
+        while (values.includes(v)) {
+            v++;
+        }
+        $('val').value = v;
+    }
+};
 async function load(e) {
     e?.preventDefault();
     const token = ++generation;
@@ -485,7 +693,10 @@ async function load(e) {
         const raw = $('values')
             .value.trim()
             .replace(/\s*[,，]\s*/g, ',');
-        if (raw && !/^-?\d+(?:,-?\d+)*$/.test(raw)) {
+        if (page >= 12 && !/^\d+(,\d+-\d+-\d+)*$/.test(raw)) {
+            throw Error('图格式示例：3,1-2-4,2-3-5');
+        }
+        if (page < 12 && raw && !/^-?\d+(?:,-?\d+)*$/.test(raw)) {
             throw Error('请用逗号分隔整数');
         }
         const req = [
@@ -524,7 +735,7 @@ function choose(k) {
     $('tip').textContent = hints[k];
     $('values').value = data;
     $('val').value = value;
-    $('pos').value = 2;
+    $('pos').value = k === 7 ? 6 : 2;
     $('mode').replaceChildren(
         ...actions.map((action) => {
             const [id, label] = action.split(' ');
@@ -541,7 +752,7 @@ function choose(k) {
 catalog.forEach(([name, kind], k) => {
     const b = document.createElement('button');
     b.id = kind;
-    b.innerHTML = `<span>0${k + 1}</span>${name}`;
+    b.innerHTML = `<span>${String(k + 1).padStart(2, '0')}</span>${name}`;
     b.onclick = () => choose(k);
     document.querySelector('nav').append(b);
 });
@@ -551,7 +762,11 @@ if (window.parent !== window && location.search === '?embedded') {
     document.documentElement.classList.add('embedded');
     const workspace = 'http://127.0.0.1:18748';
     window.addEventListener('message', (event) => {
-        if (event.origin === workspace && event.source === window.parent && event.data === 'pause') {
+        if (
+            event.origin === workspace &&
+            event.source === window.parent &&
+            event.data === 'pause'
+        ) {
             stop();
         }
     });

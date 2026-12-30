@@ -39,6 +39,7 @@ class Lab {
             return Trace().run(raw)
         }
         let value = Int64.tryParse(args[2]) ?? 1000
+        if (action.contains("_")) { return advanced(args, value) }
         if (value < -999 || value > 999) { return "请输入 -999 到 999 的整数" }
         if (args[3].size > 0) {
             for (s in args[3].split(",")) {
