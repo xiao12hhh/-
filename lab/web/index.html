@@ -4,52 +4,111 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据结构实验室 · 步骤回放</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eff4f6;color:#142f42;font:15px/1.5 "Microsoft YaHei",sans-serif}
-header{background:#112f41;color:white}main,header>div{width:min(1190px,94%);margin:auto}
-@media screen {html.embedded header{display:none}html.embedded nav{margin:12px 0}}
-header>div,section,nav,footer,form,.event{display:flex;align-items:center;gap:10px}header>div{height:66px;font-size:20px;font-weight:700}
-header i{position:relative;width:30px;height:26px;background:linear-gradient(30deg,transparent 45%,#6ee7ce 45% 55%,transparent 55%);border-left:6px solid #6ee7ce;border-right:6px solid #6ee7ce}
-header small{margin-left:auto;color:#a9c6d1;font:14px Consolas,monospace}nav{margin:21px 0;overflow:auto}
-button,select,input{font:inherit;color:inherit;background:white;border:1px solid #cad8de;border-radius:8px;padding:9px 16px;cursor:pointer}
-button:hover{border-color:#008474;color:#007564}button:disabled{opacity:.5;cursor:default}
-nav button{flex:1;white-space:nowrap;border:0;background:transparent;font-weight:bold;padding:12px 9px}
-nav button.active,button.primary{background:#00786f;color:white;border-color:#00786f}nav span{margin-right:9px;opacity:.75;font:14px Consolas}
-article{border:1px solid #dbe4e9;border-radius:16px;box-shadow:0 6px 24px #103f5110;background:white;padding:22px 27px}
-section{justify-content:space-between;flex-wrap:wrap}h1{margin:0;font-size:24px}small,label,.muted{color:#526e7c;font-size:14px}
-form{align-items:flex-end;flex-wrap:wrap;margin:16px 0}label:first-child{flex:1;min-width:215px}label input,label select{display:block;margin-top:5px;color:#132f42;width:100%;font-size:15px}
-input{cursor:text}input[type=number]{width:105px}#mode{min-width:138px}
-figure{background:radial-gradient(#d7e4eb 0.8px,transparent 1px) 0 0/17px 17px,#f7fafc;border-radius:12px;margin:0;overflow:auto}
-svg{display:block;width:100%;min-width:760px}svg text{font-family:"Microsoft YaHei",sans-serif;font-weight:600}
-.event{margin-top:14px;min-height:38px}#op{font:bold 15px Consolas;background:#dcf5ef;color:#07655f;padding:6px 12px;border-radius:6px}
-#msg{flex:1;font-size:16px}#steps{font:16px Consolas}#bar{width:100%;margin:10px 0 16px;accent-color:#00786f;cursor:pointer}
-footer{flex-wrap:wrap}#export{margin-left:auto}#result{font:16px Consolas,"Microsoft YaHei";color:#00786f}p{line-height:1.8}#play{min-width:92px}
-@media(max-width:700px){article{padding:12px}header small{display:none}nav{margin:10px 0}button{padding:8px}#msg{font-size:14px}figure svg{min-width:650px}}
-main{width:min(1480px,96%)}
-.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(346px,32vw,470px);gap:14px}
-.stage figure{display:grid;align-items:center;min-width:0}
-.stage svg{min-width:600px}
-#source{min-width:0;background:#112f41;color:#c7dbe6;border-radius:12px;overflow:hidden}
-#source h2{font:600 14px "Microsoft YaHei";margin:0;padding:12px 14px;border-bottom:1px solid #315165}
-#location{float:right;font:14px Consolas;color:#81ebd7}
-#code{height:267px;overflow:auto;padding:8px 0;font:14px/25px Consolas,monospace}
-#code div{display:flex;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:7px;border-left:3px solid transparent}
-#code span{white-space:nowrap;color:#7d9fb1;min-width:43px;text-align:right;margin-right:13px;user-select:none}
-#code [aria-current]{background:#14554f;color:#effffa;border-color:#63f6cc;font-weight:bold}
-#code [aria-current] span{color:#81fce2}
+:root{color-scheme:dark;--base:#0c1014;--panel:#151b21;--edge:#2b343c;--soft:#9babb9;--lime:#c0f65b;--tint:#253223;--mono:Consolas,monospace}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#3c4954 transparent}
+body{margin:0;background:var(--base);color:#f1f5f8;font:14px/1.5 "Microsoft YaHei",sans-serif}
+[hidden]{display:none!important}
+header,section,footer,.event,h2,figcaption,.directory,label#toggle,form{display:flex;align-items:center;gap:10px}
+header{height:60px;background:#10151a;padding:0 24px;border-bottom:1px solid var(--edge);font-size:19px;font-weight:bold}
+header b,h2 b{font:700 16px var(--mono);color:var(--lime)}
+header small,.directory span,#steps,#location{margin-left:auto;font:14px var(--mono);color:var(--soft)}
+.embedded header{display:none}
+main{display:grid;grid-template-columns:176px 1fr;height:calc(100dvh - 60px);min-height:614px;max-width:1960px;margin:auto}
+.embedded main{height:100dvh}
+.directory{padding:18px 10px 10px;font-weight:bold;font-size:16px}
+.directory span{font-size:13px;background:#232d35;padding:2px 7px;border-radius:5px}
+nav{padding:0 10px 12px;border-right:1px solid var(--edge);overflow:auto}
+nav strong{display:flex;align-items:center;gap:8px;font-size:12px;color:#90a2b0;font-weight:500;padding:13px 10px 5px}
+nav strong:after{content:"";height:1px;background:var(--edge);flex:1}
+button,select,input{border:1px solid #313d47;border-radius:8px;padding:0 12px;height:37px;font:inherit;color:inherit;cursor:pointer;background:#192128}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-weight:600}
+button:hover:enabled{border-color:#8aa1b1;background:#24303a}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,#code:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+button.primary{color:#15200c;background:var(--lime);border:0;padding:0 19px}
+button.primary:hover:enabled{background:#d1ff84}
+nav button{display:flex;width:100%;height:clamp(29px,calc((100dvh - 295px)/20),42px);border:0;justify-content:flex-start;background:transparent;color:#c4cfdb;font-weight:500;gap:12px;padding:0 10px}
+nav button span{font:13px var(--mono);color:#788c9c}
+nav button.active,nav button.active:hover:enabled{background:var(--tint);color:var(--lime);font-weight:bold}
+nav button.active span{color:inherit}
+nav button.active:after{content:"";width:6px;height:6px;background:var(--lime);border-radius:50%;margin-left:auto}
+article{min-width:0;min-height:0;display:grid;grid-template-rows:auto auto 1fr auto;gap:16px;padding:18px 20px}
+section{gap:16px}
+h1{margin:0;font-size:24px;white-space:nowrap}
+small,label,figcaption{font-size:13px;color:var(--soft)}
+#tip{border-left:1px solid #38434c;padding-left:16px}
+#toggle{cursor:pointer;margin-left:auto;color:#dce5eb;white-space:nowrap;gap:7px}
+#follow{margin:0;width:16px;height:16px;accent-color:var(--lime)}
+form{align-items:flex-end;flex-wrap:wrap;gap:12px}
+form label:first-child{flex:1;min-width:200px}
+form input,form select{background:#10161c;margin-top:5px;display:block;color:#e8eef2;width:100%;font-size:14px}
+form input{cursor:text;font:16px var(--mono)}
+input[type=number]{width:94px}
+#mode{min-width:132px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,31vw,540px);gap:14px;min-height:0}
 .stage:has(#source[hidden]){grid-template-columns:1fr}
-#toggle{display:flex;align-items:center;gap:7px;color:#00786f;font-size:14px;cursor:pointer;white-space:nowrap}
-#follow{margin:0;width:16px;height:16px;cursor:pointer;accent-color:#00786f}
-@media(max-width:1000px){.stage{grid-template-columns:1fr}#code{height:170px}.stage svg{min-width:530px}}
-nav{display:grid;grid-template-columns:repeat(10,minmax(100px,1fr));gap:4px;margin:12px 0}
-nav button{font-size:14px;padding:8px 4px;background:#fff}
-nav span{font-size:12px;margin-right:5px}
-nav button:nth-child(n+8):nth-child(-n+12):not(.active){color:#655097}
-nav button:nth-child(n+13):not(.active){color:#006b61}
-@media(max-width:1100px){nav{grid-template-columns:repeat(5,1fr)}}
-@media(max-width:640px){nav{display:flex;flex-wrap:wrap;max-height:125px}nav button{min-width:104px}}
+figure,aside,.dock{background:var(--panel);border-radius:15px;border:1px solid var(--edge);margin:0;min-width:0;min-height:0;overflow:hidden}
+figure,aside{display:flex;flex-direction:column}
+h2{font-size:14px;margin:0;flex:none;height:45px;padding:0 16px;border-bottom:1px solid var(--edge)}
+#location{color:var(--lime);font-size:13px}
+.legend{margin-left:auto;font-size:12px;color:#becad5;font-weight:400}
+.legend:before{content:"";display:inline-block;background:#ffac5c;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.canvas{flex:1;min-height:0;background:radial-gradient(#283540 0.85px,transparent 1px) center/18px 18px,#10161c;overflow:auto}
+.canvas svg{width:100%;height:100%;display:block}
+.canvas text{font-family:"Microsoft YaHei",sans-serif;font-weight:600}
+figcaption{min-height:45px;padding:9px 16px;border-top:1px solid var(--edge);white-space:nowrap}
+#result{overflow:auto;color:var(--lime);font:15px/1.6 var(--mono),"Microsoft YaHei"}
+#code{flex:1;background:#10161c;color:#d4deea;overflow:auto;padding:12px 0;font:14px/26px var(--mono)}
+#code>div{display:flex;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:8px;border-left:3px solid transparent}
+#code>div>div{min-width:0}#code span{color:#718597;min-width:41px;text-align:right;margin-right:14px;user-select:none}
+#code [aria-current]{background:#263823;color:#f2ffda;border-color:var(--lime);font-weight:bold}
+#code [aria-current] span{color:var(--lime)}
+#code em{color:#bf9eff;font-style:normal}
+#code i{color:#77ceff;font-style:normal}
+#code [aria-current] :is(em,i){color:inherit}
+.dock{padding:14px 18px}
+.event{min-height:26px}
+#op{font:600 14px var(--mono);color:var(--lime);background:var(--tint);border-radius:6px;padding:5px 10px}
+#op:empty{display:none}
+#msg{font-size:15px;font-weight:500}
+#steps{white-space:nowrap;color:#dce6ee;font-size:16px}
+#bar{width:100%;margin:7px 0 12px;accent-color:var(--lime);height:18px;display:block;padding:0;border:none}
+#bar{appearance:none;background:transparent}
+#bar::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--lime) var(--progress,0%),#34424e 0)}
+#bar::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--lime);margin-top:-5px}
+#bar::-moz-range-track{background:#34424e;height:5px}
+#bar::-moz-range-progress{background:var(--lime);height:5px}
+#play{min-width:106px}
+#zoom{display:none}
+#play:before{content:"";border:6px solid transparent;border-left:10px solid;width:0;margin-right:-4px}
+#play.running:before{border:0;border-inline:3px solid;width:4px;height:12px;margin:0}
+#export{margin-left:auto}
+.icon{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.embedded nav button{height:clamp(29px,calc((100dvh - 234px)/20),42px)}
+@media(max-height:750px),(max-width:1160px){
+ article{gap:11px;padding:12px 14px}main{grid-template-columns:156px 1fr}.dock{padding:11px 14px}h2{height:39px}figcaption{min-height:39px;padding:6px 12px}form{gap:8px}#mode{min-width:108px}
+}
+@media(max-width:1060px){
+ main,.embedded main{display:block;height:auto}nav{display:flex;gap:4px;border:0;border-bottom:1px solid var(--edge);padding:9px}
+ nav strong,.directory,nav button.active:after{display:none}nav button{height:34px;gap:6px}
+ .stage{grid-template-columns:1fr;height:auto}figure{height:clamp(300px,46vh,520px)}#source{height:248px}
+ article{display:flex;flex-direction:column}.dock{order:3}footer{flex-wrap:wrap}
+}
+@media(max-width:720px){
+ header{height:46px;font-size:16px}header small{display:none}section{flex-wrap:wrap;gap:6px}#tip{order:3;flex-basis:100%;padding:0;border:none}
+ form label:first-child{flex-basis:100%}form label{flex:1}form label:has(#pos){min-width:83px}form input[type=number],#mode{width:100%;min-width:75px}form button{flex:auto}
+ #posLabel{white-space:nowrap;font-size:12px}
+ .stage{display:contents}#source{order:4}figure{height:280px}
+ figure:has(.stacked){height:calc(86px + 126vw)}
+ #zoom{display:block;height:29px;padding:0 9px;margin-left:auto;color:var(--lime);font-size:12px}
+ .canvas.enlarged svg{min-width:710px;height:auto;min-height:100%}
+ article{padding:10px}.event{flex-wrap:wrap;gap:5px}#msg{order:3;flex-basis:100%}
+ footer{gap:6px;justify-content:center}footer button,footer select{padding:0 9px;font-size:13px}#play{min-width:0}#export{margin-left:0}
+ .dock{padding:10px}#location{font-size:12px}
+}
 </style>
-<header><div><i></i>数据结构实验室<small>CANGJIE　/　D3.JS　　01 — 20</small></div></header>
-<main><nav aria-label="算法"></nav><article>
+<header><b>&lt;/&gt;</b> 数据结构实验室<small>仓颉内核　/　算法可视化</small></header>
+<main><nav aria-label="算法"><div class="directory">算法目录<span>20</span></div></nav><article>
 <section><h1></h1><small id="tip"></small><label id="toggle"><input id="follow" type="checkbox" checked> 同步源码</label></section>
 <form>
 <label><span id="format">初始数据</span><input id="values" maxlength="400" placeholder="允许空结构，排序至少一个数"></label>
@@ -58,15 +117,16 @@ nav button:nth-child(n+13):not(.active){color:#006b61}
 <label><span id="keyLabel">数值</span><input id="val" type="number" min="-999" max="999" required></label>
 <button type="submit" class="primary">生成步骤</button></form>
 <div class="stage">
-<figure><svg viewBox="0 0 1080 358" aria-label="算法状态图"></svg></figure>
-<aside id="source"><h2>仓颉源码<span id="location"></span></h2><div id="code" tabindex="0"></div></aside>
+<figure><h2><svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="M3 4h14v10H3zM10 14v3M7 17h6"/></svg>算法演示<span class="legend">当前操作</span><button id="zoom" aria-pressed="false">放大</button></h2>
+<div class="canvas"><svg viewBox="0 0 1080 358" aria-label="算法状态图"></svg></div>
+<figcaption>当前结构<span id="result"></span></figcaption></figure>
+<aside id="source"><h2><b>&lt;/&gt;</b>仓颉源码<span id="location"></span></h2><div id="code" tabindex="0"></div></aside>
 </div>
-<div class="event" aria-live="polite"><span id="op"></span><b id="msg"></b><span id="steps"></span></div>
+<div class="dock"><div class="event" aria-live="polite"><span id="op"></span><b id="msg"></b><span id="steps"></span></div>
 <input type="range" id="bar" min="0" value="0" aria-label="跳转步骤">
-<footer><button id="reset">重置</button><button id="prev">上一步</button><button id="play" class="primary">播放</button><button id="next">下一步</button>
+<footer><button id="reset"><svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 7"/></svg>重置</button><button id="prev"><svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="M13 5l-5 5 5 5M5 5v10"/></svg>上一步</button><button id="play" class="primary">播放</button><button id="next">下一步<svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="M7 5l5 5-5 5M15 5v10"/></svg></button>
 <select id="speed" aria-label="倍速"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
-<button id="export">导出事件 JSON</button></footer></article>
-<p class="muted">当前结构　<span id="result"></span></p></main>
+<button id="export"><svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>导出事件 JSON</button></footer></div></article></main>
 <script src="/d3.min.js"></script>
 <script>
 const catalog = [
@@ -182,19 +242,19 @@ const hints = [
     '有向图 · 每格为距离 / 下一跳，∞ 表示不可达',
 ];
 const $ = (id) => document.getElementById(id);
-const svg = d3.select('svg');
-const ink = '#1c4055';
-const green = '#057960';
-const blue = '#3665ab';
-const hot = '#b64b09';
-const purple = '#7253af';
-const muted = '#658292';
+const svg = d3.select('.canvas svg');
+const ink = '#ecf3f9';
+const green = '#c0f65b';
+const blue = '#69ceff';
+const hot = '#ffb46e';
+const purple = '#c39aff';
+const muted = '#9daebe';
 const palette = {
-    normal: ['#ffffff', '#92b6bf', ink],
-    active: ['#ffecd5', '#dc7526', hot],
-    done: ['#d6f5ea', '#18a17e', green],
-    pivot: ['#ece5fc', purple, purple],
-    empty: ['#edf3f6', '#d7e3e8', muted],
+    normal: ['#202d39', '#668098', ink],
+    active: ['#492e1d', '#ffa656', hot],
+    done: ['#283e22', '#a6dd50', green],
+    pivot: ['#35284e', purple, purple],
+    empty: ['#192129', '#374553', muted],
 };
 let frames = [];
 let page = 0;
@@ -271,7 +331,7 @@ function diagram(d) {
         const dx = Math.cos(angle);
         const dy = Math.sin(angle);
         const shift = d.directed && d.edges.some(([s, t]) => s === b && t === a) ? 13 : 0;
-        const color = tone === 'active' ? hot : tone === 'done' ? green : '#92abb9';
+        const color = tone === 'active' ? hot : tone === 'done' ? green : '#668198';
         const startX = x - dy * shift,
             startY = y + dx * shift;
         const endX = u - dy * shift,
@@ -287,7 +347,7 @@ function diagram(d) {
                 .attr('cx', tx)
                 .attr('cy', ty)
                 .attr('r', 14)
-                .attr('fill', '#f7fafc');
+                .attr('fill', '#10161c');
             text(tx, ty, w, tone ? color : ink, 18);
         }
     }
@@ -310,13 +370,13 @@ function diagram(d) {
         } else {
             const fill = tone.startsWith('level')
                 ? shades[Number(tone.slice(5))]
-                : { red: '#be304c', black: '#152e41', open: purple, done: green }[tone] || '#fff';
+                : { red: '#be304c', black: '#05070a', open: '#754ea4', done: '#39622e' }[tone] || palette.normal[0];
             svg.append('circle')
                 .attr('cx', x)
                 .attr('cy', y)
                 .attr('r', radius)
                 .attr('fill', fill)
-                .attr('stroke', active ? '#fa932a' : '#92b6bf')
+                .attr('stroke', active ? '#ffac5c' : '#668098')
                 .attr('stroke-width', active ? 6 : 2);
             text(
                 x,
@@ -330,15 +390,19 @@ function diagram(d) {
     }
     if (!d.points.length) text(540, 179, '空树', muted, 24);
     if (graph) {
-        svg.append('rect')
+        const table = svg.append('g');
+        if (narrow.matches) {
+            table.attr('transform', 'translate(-528 358)');
+        }
+        table.append('rect')
             .attr('x', 533)
             .attr('y', 8)
             .attr('width', 540)
             .attr('height', 342)
             .attr('rx', 15)
-            .attr('fill', '#e6eff4');
+            .attr('fill', '#1c262f');
         d.table.forEach((s, k) =>
-            svg
+            table
                 .append('text')
                 .attr('x', 551)
                 .attr('y', 43 + 33 * k)
@@ -441,8 +505,8 @@ function arrays(d, op) {
     };
     const stats = `比较 ${d.compares}     交换 ${d.swaps}`;
     for (let k = 0; k < count; k++) {
-        box(x(k), y, gap - 12, 46, a[k] ?? '', type(k)).attr('data-index', k);
-        text(x(k), y - 36, k, muted, 13);
+        box(x(k), y, gap - 12, 46, a[k] ?? '', type(k), 23).attr('data-index', k);
+        text(x(k), y - 36, k, muted, 16);
     }
     if (heap) {
         const pos = (k) => {
@@ -453,17 +517,17 @@ function arrays(d, op) {
         for (let k = 1; k < d.heapSize; k++) {
             const parent = Math.floor((k - 1) / 2);
             const highlight = [d.i, d.j].includes(k) && [d.i, d.j].includes(parent);
-            line(...pos(parent), ...pos(k), highlight ? hot : '#9db7c3', highlight ? 3 : 2);
+            line(...pos(parent), ...pos(k), highlight ? hot : '#647f95', highlight ? 3 : 2);
         }
         for (let k = 0; k < d.heapSize; k++) {
-            box(...pos(k), 60, 35, a[k], type(k), 17);
+            box(...pos(k), 60, 35, a[k], type(k), 19);
         }
-        text(540, 338, `堆大小 ${d.heapSize}     有序区 ${n - d.heapSize}     ${stats}`);
+        text(540, 338, `堆大小 ${d.heapSize}     有序区 ${n - d.heapSize}     ${stats}`, ink, 20);
         if (!d.heapSize) {
             text(540, 201, '全部元素已归位', green, 24);
         }
     } else if (quick) {
-        text(540, 23, `${stats}     递归深度 ${d.ranges.length}     基准 ${a[d.pivot] ?? '—'}`);
+        text(540, 23, `${stats}     递归深度 ${d.ranges.length}     基准 ${a[d.pivot] ?? '—'}`, ink, 20);
         if (d.i >= 0) {
             text(x(d.i), 144, d.i === d.j ? 'i = j' : 'i', hot);
             if (d.i !== d.j) {
@@ -471,16 +535,17 @@ function arrays(d, op) {
             }
             box((x(d.i) + x(d.j)) / 2, 163, (d.j - d.i + 1) * gap - 14, 5, '', 'active');
         }
+        const stride = 172 / Math.max(5, d.ranges.length);
         d.ranges.forEach(([lo, hi], level) => {
-            const cy = 186 + level * 19;
+            const cy = 174 + (level + 0.5) * stride;
             box(
                 (x(lo) + x(hi)) / 2,
                 cy,
                 (hi - lo + 1) * gap - 12,
-                16,
+                stride - 4,
                 `L${level + 1}   [${lo}, ${hi}]`,
                 level + 1 === d.ranges.length ? 'pivot' : 'empty',
-                12
+                Math.min(17, Math.floor(stride - 6))
             );
         });
         if (!d.ranges.length) {
@@ -531,6 +596,7 @@ function hash(d) {
 function stop() {
     clearInterval(timer);
     timer = null;
+    $('play').classList.remove('running');
     $('play').textContent = '播放';
 }
 function showCode(source) {
@@ -547,7 +613,18 @@ function showCode(source) {
         const row = document.createElement('div');
         const number = document.createElement('span');
         number.textContent = line;
-        row.append(number, text.slice(indent));
+        const lineText = text.slice(indent);
+        const content = document.createElement('div');
+        const tokens = /\b(let|var|func|if|else|for|in|return|while|match|case|break|continue|true|false)\b|\b(\w+)(?=\()|\b\d+\b/g;
+        let offset = 0;
+        for (const token of lineText.matchAll(tokens)) {
+            const mark = document.createElement(token[1] ? 'em' : 'i');
+            mark.textContent = token[0];
+            content.append(lineText.slice(offset, token.index), mark);
+            offset = token.index + token[0].length;
+        }
+        content.append(lineText.slice(offset));
+        row.append(number, content);
         if (active === index) {
             row.setAttribute('aria-current', 'step');
         }
@@ -563,6 +640,16 @@ $('follow').onchange = () => {
     $('source').hidden = !$('follow').checked;
     showCode(frames[i]?.source);
 };
+const narrow = matchMedia('(max-width:720px)');
+narrow.addEventListener('change', () => {
+    draw();
+    document.querySelector('nav button.active')?.scrollIntoView({block:'nearest', inline:'nearest'});
+});
+$('zoom').onclick = () => {
+    const zoom = document.querySelector('.canvas').classList.toggle('enlarged');
+    $('zoom').textContent = zoom ? '适应宽度' : '放大';
+    $('zoom').setAttribute('aria-pressed', String(zoom));
+};
 function draw() {
     const f = frames[i];
     if (!f) {
@@ -571,6 +658,10 @@ function draw() {
     svg.selectAll('*').remove();
     showCode(f.source);
     const d = f.data;
+    const width = d.nodes ? Math.min(1080, Math.max(620, (d.nodes.length + 1) * 157 + 120)) : 1080;
+    const stacked = narrow.matches && d.table?.length > 0;
+    svg.classed('stacked', stacked)
+        .attr('viewBox', stacked ? '0 0 550 716' : `${540 - width / 2} 0 ${width} 358`);
     let result;
     if (d.points) {
         result = diagram(d);
@@ -586,6 +677,7 @@ function draw() {
     $('msg').textContent = f.caption;
     $('op').textContent = f.op;
     $('bar').value = i;
+    $('bar').style.setProperty('--progress', `${(100 * i) / Math.max(1, frames.length - 1)}%`);
     $('prev').disabled = i === 0;
     $('next').disabled = i === frames.length - 1;
     if ($('next').disabled) {
@@ -597,6 +689,8 @@ function start() {
         i = 0;
         draw();
     }
+    if (frames.length < 2) return;
+    $('play').classList.add('running');
     $('play').textContent = '暂停';
     timer = setInterval(
         () => {
@@ -679,6 +773,8 @@ async function load(e) {
     const token = ++generation;
     stop();
     frames = [];
+    $('bar').style.removeProperty('--progress');
+    $('bar').value = 0;
     showCode(null);
     i = 0;
     svg.selectAll('*').remove();
@@ -730,9 +826,13 @@ async function load(e) {
 }
 function choose(k) {
     page = k;
+    document.querySelector('.canvas').classList.remove('enlarged');
+    $('zoom').setAttribute('aria-pressed', 'false');
+    $('zoom').textContent = '放大';
     const [name, , data, value, ...actions] = catalog[k];
     document.querySelector('h1').textContent = name;
     $('tip').textContent = hints[k];
+    document.querySelector('.legend').hidden = [2, 3, 5, 6].includes(k);
     $('values').value = data;
     $('val').value = value;
     $('pos').value = k === 7 ? 6 : 2;
@@ -749,7 +849,13 @@ function choose(k) {
     options();
     load();
 }
+const groups = { 0: '线性结构与哈希', 5: '排序算法', 7: '树结构', 12: '图算法' };
 catalog.forEach(([name, kind], k) => {
+    if (groups[k]) {
+        const heading = document.createElement('strong');
+        heading.textContent = groups[k];
+        document.querySelector('nav').append(heading);
+    }
     const b = document.createElement('button');
     b.id = kind;
     b.innerHTML = `<span>${String(k + 1).padStart(2, '0')}</span>${name}`;

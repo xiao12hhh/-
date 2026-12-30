@@ -2,7 +2,7 @@
 #include <QtNetwork>
 #include <cmath>
 
-const QColor ink("#1c4055"), green("#057960"), blue("#3665ab"), hot("#b64b09"), muted("#658292");
+const QColor ink("#ecf3f9"), green("#c0f65b"), blue("#69ceff"), hot("#ffb46e"), muted("#9daebe");
 enum Tone { Normal, Active, Done, Pivot, Empty };
 struct Canvas {
     QPainter &p;
@@ -28,9 +28,9 @@ struct Canvas {
         line(b, b - v * 7 - t * 4, c);
     }
     void box(double x, double y, double w, double h, QString label, Tone type = Normal, int size = 20) {
-        static const QColor bg[] = {"#ffffff", "#ffecd5", "#d6f5ea", "#ece5fc", "#edf3f6"};
-        static const QColor stroke[] = {"#92b6bf", "#dc7526", "#18a17e", "#7253af", "#d7e3e8"};
-        static const QColor fg[] = {ink, hot, green, "#7253af", muted};
+        static const QColor bg[] = {"#202d39", "#492e1d", "#283e22", "#35284e", "#192129"};
+        static const QColor stroke[] = {"#668098", "#ffa656", "#a6dd50", "#c39aff", "#374553"};
+        static const QColor fg[] = {ink, hot, green, "#c39aff", muted};
         p.setBrush(bg[type]);
         p.setPen(QPen(stroke[type], 1.6));
         p.drawRoundedRect(QRectF(x - w / 2, y - h / 2, w, h), qMin(9., h / 2), qMin(9., h / 2));
@@ -69,14 +69,14 @@ struct Canvas {
                     }
                 }
             }
-            auto color = e[3] == "active" ? hot : e[3] == "done" ? green : QColor("#92abb9");
+            auto color = e[3] == "active" ? hot : e[3] == "done" ? green : QColor("#668198");
             line(a, b, color, e[3] == "" ? 2 : 5);
             if (d["directed"].toBool())
                 arrow(b - dir * 42, b - dir * 26, color);
             if (graph) {
                 auto q = a + (b - a) * 0.4;
                 p.setPen(Qt::NoPen);
-                p.setBrush(QColor("#f7fafc"));
+                p.setBrush(QColor("#10161c"));
                 p.drawEllipse(q, 14., 14.);
                 text(q.x(), q.y(), QString::number(e[2].toInt()), e[3] == "" ? ink : color, 18);
             }
@@ -95,18 +95,18 @@ struct Canvas {
                     box(pos.x() + (j - (keys.size() - 1) / 2.) * 60, pos.y(), 60, 44, keys[j],
                         active ? Active : Normal, 19);
             } else {
-                QColor fill = Qt::white;
+                QColor fill("#202d39");
                 if (tone.startsWith("level"))
                     fill = QColor(shades[tone.mid(5).toInt()]);
                 if (tone == "red")
                     fill = QColor("#be304c");
                 if (tone == "black")
-                    fill = QColor("#152e41");
+                    fill = QColor("#05070a");
                 if (tone == "open")
-                    fill = QColor("#8354ad");
+                    fill = QColor("#754ea4");
                 if (tone == "done")
-                    fill = green;
-                p.setPen(QPen(active ? QColor("#fa932a") : QColor("#92b6bf"), active ? 6 : 2));
+                    fill = QColor("#39622e");
+                p.setPen(QPen(active ? QColor("#ffac5c") : QColor("#668098"), active ? 6 : 2));
                 p.setBrush(fill);
                 p.drawEllipse(pos, radius, radius);
                 text(pos.x(), pos.y(), label, tone.isEmpty() ? ink : QColor(Qt::white),
@@ -117,7 +117,7 @@ struct Canvas {
         if (points.isEmpty())
             text(540, 179, "空树", muted, 24);
         if (graph) {
-            p.fillRect(QRectF(533, 8, 540, 342), QColor("#e6eff4"));
+            p.fillRect(QRectF(533, 8, 540, 342), QColor("#1c262f"));
             QFont font("Consolas");
             font.setPixelSize(d["kind"] == "floyd" ? 18 : 21);
             p.setFont(font);
@@ -224,8 +224,8 @@ struct Canvas {
         QString stats =
             QString("比较 %1     交换 %2").arg(d["compares"].toInt()).arg(d["swaps"].toInt());
         for (int k = 0; k < count; k++) {
-            box(x(k), y, gap - 12, 46, k < n ? QString::number(a[k].toInt()) : QString(), tone(k));
-            text(x(k), y - 36, QString::number(k), muted, 13);
+            box(x(k), y, gap - 12, 46, k < n ? QString::number(a[k].toInt()) : QString(), tone(k), 23);
+            text(x(k), y - 36, QString::number(k), muted, 16);
         }
         if (heap) {
             auto pos = [](int k) {
@@ -235,11 +235,11 @@ struct Canvas {
             for (int k = 1; k < h; k++) {
                 int parent = (k - 1) / 2;
                 bool active = (i == k && j == parent) || (j == k && i == parent);
-                line(pos(parent), pos(k), active ? hot : QColor("#9db7c3"), active ? 3 : 2);
+                line(pos(parent), pos(k), active ? hot : QColor("#647f95"), active ? 3 : 2);
             }
             for (int k = 0; k < h; k++)
-                box(pos(k).x(), pos(k).y(), 60, 35, QString::number(a[k].toInt()), tone(k), 17);
-            text(540, 338, QString("堆大小 %1     有序区 %2     ").arg(h).arg(n - h) + stats);
+                box(pos(k).x(), pos(k).y(), 60, 35, QString::number(a[k].toInt()), tone(k), 19);
+            text(540, 338, QString("堆大小 %1     有序区 %2     ").arg(h).arg(n - h) + stats, ink, 20);
             if (!h)
                 text(540, 201, "全部元素已归位", green, 24);
         } else if (quick) {
@@ -247,19 +247,20 @@ struct Canvas {
             text(540, 23,
                  stats + QString("     递归深度 %1     基准 %2")
                              .arg(ranges.size())
-                             .arg(pivot < 0 ? "—" : QString::number(a[pivot].toInt())));
+                             .arg(pivot < 0 ? "—" : QString::number(a[pivot].toInt())), ink, 20);
             if (i >= 0) {
                 text(x(i), 144, i == j ? "i = j" : "i", hot);
                 if (i != j)
                     text(x(j), 144, "j", hot);
                 box((x(i) + x(j)) / 2, 163, (j - i + 1) * gap - 14, 5, "", Active);
             }
+            const double stride = 172. / qMax<qsizetype>(5, ranges.size());
             for (int level = 0; level < ranges.size(); level++) {
                 auto r = ranges[level].toArray();
                 int lo = r[0].toInt(), hi = r[1].toInt();
-                box((x(lo) + x(hi)) / 2, 186 + level * 19, (hi - lo + 1) * gap - 12, 16,
+                box((x(lo) + x(hi)) / 2, 174 + (level + .5) * stride, (hi - lo + 1) * gap - 12, stride - 4,
                     QString("L%1   [%2, %3]").arg(level + 1).arg(lo).arg(hi),
-                    level + 1 == ranges.size() ? Pivot : Empty, 12);
+                    level + 1 == ranges.size() ? Pivot : Empty, qMin(17, int(stride - 6)));
             }
             if (ranges.isEmpty())
                 text(540, 224, complete ? "所有分区已完成" : "准备进行第一次分区", green, 21);
@@ -317,10 +318,16 @@ struct Diagram : QWidget {
     void paintEvent(QPaintEvent *) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(rect(), QColor("#f5f9fb"));
+        p.fillRect(rect(), QColor("#10161c"));
+        p.setPen(QPen(QColor("#283540"), 1.8, Qt::SolidLine, Qt::RoundCap));
+        for (int x = width() / 2 % 18; x < width(); x += 18)
+            for (int y = height() / 2 % 18; y < height(); y += 18)
+                p.drawPoint(x, y);
         if (data.isEmpty())
             return;
-        auto scale = qMin(width() / 1080., height() / 358.);
+        const double extent = data.contains("nodes")
+            ? qBound(620., (data["nodes"].toArray().size() + 1) * 157. + 120, 1080.) : 1080.;
+        auto scale = qMin(width() / extent, height() / 358.);
         p.translate((width() - 1080 * scale) / 2, (height() - 358 * scale) / 2);
         p.scale(scale, scale);
         Canvas c{p};
@@ -395,34 +402,60 @@ const QVector<Example> examples = {
      {"dijkstra_run 单源最短路"}},
     {"Floyd", "floyd", "6,1-2-3,1-6-2,2-3-4,2-5-2,6-5-3,3-4-2,5-4-3,1-5-8", 1, {"floyd_run 全源最短路"}},
 };
-class SourcePanel : public QWidget {
-    QLabel title;
-    QPlainTextEdit code;
+class CangjieHighlight : public QSyntaxHighlighter {
+  public:
+    using QSyntaxHighlighter::QSyntaxHighlighter;
+    void highlightBlock(const QString &line) override {
+        static const QRegularExpression tokens(
+            R"(^(\s*\d+)|\b(let|var|func|if|else|for|in|return|while|match|case|break|continue|true|false)\b|\b\w+(?=\()|\b\d+\b)");
+        auto matches = tokens.globalMatch(line);
+        while (matches.hasNext()) {
+            const auto match = matches.next();
+            const QColor color(match.hasCaptured(1) ? "#718597" : match.hasCaptured(2) ? "#bf9eff" : "#77ceff");
+            setFormat(match.capturedStart(), match.capturedLength(), color);
+        }
+    }
+};
+
+class SourcePanel : public QFrame {
+    QLabel title, location;
+    QTextEdit code;
 
   public:
     SourcePanel() {
+        setObjectName("panel");
         auto layout = new QVBoxLayout(this);
-        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setContentsMargins(1, 1, 1, 1);
         layout->setSpacing(0);
-        layout->addWidget(&title);
+        auto bar = new QHBoxLayout;
+        bar->addWidget(&title);
+        bar->addStretch();
+        bar->addWidget(&location);
+        location.setStyleSheet("font:13px Consolas;color:#c0f65b;padding-right:15px");
+        layout->addLayout(bar);
         layout->addWidget(&code);
-        title.setStyleSheet("background:#112f41;color:#82eed6;padding:9px;font-weight:bold");
-        code.setStyleSheet("background:#112f41;color:#c7dbe6;border:0;padding:6px;font:14px Consolas");
+        title.setFixedHeight(44);
+        title.setStyleSheet("padding:0 15px;font-weight:bold");
+        code.setStyleSheet("QTextEdit{background:#10161c;color:#d4deea;border:0;"
+                           "border-bottom-left-radius:14px;border-bottom-right-radius:14px;"
+                           "padding:10px 6px;font:14px Consolas}");
+        new CangjieHighlight(code.document());
         code.setReadOnly(true);
-        code.setCenterOnScroll(true);
+        code.setUndoRedoEnabled(false);
         code.setFocusPolicy(Qt::NoFocus);
     }
     void display(const QJsonObject &source) {
-        title.setText("仓颉源码");
+        title.setText("<font color='#c0f65b'>&lt;/&gt;</font>  仓颉源码");
+        location.clear();
         code.clear();
         code.setExtraSelections({});
         const auto rows = source["rows"].toArray();
         const int active = source["active"].toInt(-1);
         if (active < 0 || active >= rows.size())
             return;
-        title.setText(QString("仓颉源码     %1  ·  L%2")
-                          .arg(source["file"].toString())
-                          .arg(rows[active].toArray()[0].toInt()));
+        location.setText(QString("%1 · L%2")
+                             .arg(source["file"].toString())
+                             .arg(rows[active].toArray()[0].toInt()));
         int indent = 100;
         for (const auto &row : rows) {
             const auto text = row.toArray()[1].toString();
@@ -437,14 +470,28 @@ class SourcePanel : public QWidget {
             lines << QString("%1   ").arg(pair[0].toInt(), 3) + pair[1].toString().mid(indent);
         }
         code.setPlainText(lines.join('\n'));
+        QTextCursor cursor(code.document());
+        cursor.select(QTextCursor::Document);
+        QTextBlockFormat spacing;
+        spacing.setLineHeight(145, QTextBlockFormat::ProportionalHeight);
+        const int gutter = code.fontMetrics().horizontalAdvance("000   ");
+        spacing.setLeftMargin(gutter);
+        spacing.setTextIndent(-gutter);
+        cursor.mergeBlockFormat(spacing);
         QTextEdit::ExtraSelection focus;
         focus.cursor = QTextCursor(code.document()->findBlockByNumber(active));
+        QTextBlockFormat highlight;
+        highlight.setBackground(QColor("#263823"));
+        focus.cursor.mergeBlockFormat(highlight);
+        focus.cursor.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
         focus.format.setProperty(QTextFormat::FullWidthSelection, true);
-        focus.format.setBackground(QColor("#145e56"));
-        focus.format.setForeground(QColor("#edfffa"));
+        focus.format.setBackground(QColor("#263823"));
+        focus.format.setForeground(QColor("#f2ffda"));
+        focus.format.setFontWeight(QFont::Bold);
         code.setExtraSelections({focus});
-        code.setTextCursor(focus.cursor);
-        code.centerCursor();
+        code.setTextCursor(QTextCursor(focus.cursor.block()));
+        auto scroll = code.verticalScrollBar();
+        scroll->setValue(scroll->value() + code.cursorRect().center().y() - code.viewport()->height() / 2);
     }
     bool matches(const QJsonObject &source) const {
         const int index = source["active"].toInt(-1);
@@ -459,79 +506,184 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QWidget window;
     window.setWindowTitle("数据结构实验室  /  Qt 6");
-    window.resize(1370, 815);
+    const auto area = app.primaryScreen()->availableGeometry();
+    window.resize(qMin(1370, area.width() - 18), qMin(815, area.height() - 52));
     window.setMinimumSize(980, 610);
+    app.setStyle("Fusion");
+    QPalette theme;
+    theme.setColor(QPalette::Window, QColor("#0c1014"));
+    theme.setColor(QPalette::Base, QColor("#10161c"));
+    theme.setColor(QPalette::Button, QColor("#192128"));
+    theme.setColor(QPalette::Highlight, green);
+    theme.setColor(QPalette::HighlightedText, QColor("#15200c"));
+    for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
+        theme.setColor(role, ink);
+    app.setPalette(theme);
     window.setStyleSheet(R"(
-        QWidget{font:15px 'Microsoft YaHei';color:#1c4055;background:white}
-        QPushButton,QLineEdit,QComboBox,QSpinBox{border:1px solid #bed0db;border-radius:7px;padding:8px 11px}
-        QPushButton:hover{background:#ddf5ef}
-        QPushButton:disabled{color:#9ab2b2}
-        QPushButton:checked,QPushButton#primary{background:#00786f;color:white}
-        QSlider::groove:horizontal{height:5px;background:#dbe7ed}
-        QSlider::sub-page:horizontal{background:#00786f}
-        QSlider::handle:horizontal{background:#00786f;width:15px;border-radius:7px;margin:-5px 0}
+        QWidget{font:14px 'Microsoft YaHei';color:#f1f5f8}
+        QLabel{background:transparent}
+        QPushButton,QLineEdit,QComboBox,QSpinBox{background:#10161c;border:1px solid #313d47;
+            border-radius:8px;padding:0 12px;min-height:35px}
+        QLineEdit,QSpinBox{font:16px Consolas}
+        QSpinBox{min-width:68px}
+        QComboBox QAbstractItemView{background:#151b21;selection-background-color:#253223;selection-color:#c0f65b}
+        QPushButton{background:#192128;font-weight:bold}
+        QPushButton:hover{background:#24303a;border-color:#8aa1b1}
+        QPushButton:disabled{color:#74828d}
+        QPushButton:focus,QLineEdit:focus,QComboBox:focus,QSpinBox:focus{border-color:#c0f65b}
+        QPushButton#primary{background:#c0f65b;color:#15200c;border:0;padding:0 19px;min-height:37px}
+        QPushButton#primary:hover{background:#d1ff84}
+        QPushButton#primary:disabled{background:#687654}
+        QPushButton#entry{border:0;background:transparent;color:#c4cfdb;text-align:left;
+            padding-left:10px;min-height:30px;font-weight:normal}
+        QPushButton#entry:hover{background:#24303a}
+        QPushButton#entry:checked{background:#253223;color:#c0f65b;font-weight:bold}
+        QLabel#hint{font-size:13px;color:#9babb9}
+        QLabel#section{font-size:12px;color:#90a2b0;padding:11px 0 4px 10px}
+        QFrame#panel{border:1px solid #2b343c;border-radius:14px;background:#151b21}
+        QSlider::groove:horizontal{height:5px;background:#34424e;border-radius:2px}
+        QSlider::sub-page:horizontal{background:#c0f65b;border-radius:2px}
+        QSlider::handle:horizontal{background:#c0f65b;width:15px;border-radius:7px;margin:-5px 0}
+        QScrollBar:vertical{width:7px;background:transparent}
+        QScrollBar::handle:vertical{background:#3c4954;min-height:26px;border-radius:3px}
+        QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0}
+        QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:transparent}
     )");
-    QVBoxLayout root(&window);
-    root.setContentsMargins(23, 16, 23, 17);
-    root.setSpacing(11);
-    QLabel title("  数据结构实验室     /     仓颉内核   ·   Qt 回放");
-    title.setStyleSheet(
-        "background:#112f41;color:white;font-size:20px;font-weight:bold;padding:12px;border-radius:8px");
-    root.addWidget(&title);
-    QGridLayout tabs;
-    tabs.setSpacing(4);
-    root.addLayout(&tabs);
+    QHBoxLayout shell(&window);
+    shell.setContentsMargins(0, 0, 0, 0);
+    shell.setSpacing(0);
+    QScrollArea directory;
+    directory.setWidgetResizable(true);
+    directory.setFixedWidth(176);
+    directory.setStyleSheet("QScrollArea{border:0;border-right:1px solid #2b343c}");
+    directory.setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto entries = new QWidget;
+    directory.setWidget(entries);
+    shell.addWidget(&directory);
+    auto tabs = new QVBoxLayout(entries);
+    tabs->setContentsMargins(10, 16, 10, 12);
+    tabs->setSpacing(1);
+    auto heading = new QLabel("算法目录　 <font color='#9babb9'>20</font>");
+    heading->setStyleSheet("font-size:16px;font-weight:bold;padding:0 0 9px 10px");
+    tabs->addWidget(heading);
+    const QMap<int, QString> categories = {{0,"线性结构与哈希"}, {5,"排序算法"}, {7,"树结构"}, {12,"图算法"}};
     QButtonGroup group;
     for (int k = 0; k < examples.size(); k++) {
-        auto b = new QPushButton(QString("%1 ").arg(k + 1, 2, 10, QChar(48)) + examples[k].name);
-        tabs.addWidget(b, k / 10, k % 10);
-        b->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        b->setStyleSheet("font-size:14px;padding:6px 1px");
+        if (categories.contains(k)) {
+            auto section = new QLabel(categories[k]);
+            section->setObjectName("section");
+            tabs->addWidget(section);
+        }
+        auto b = new QPushButton(QString("%1   ").arg(k + 1, 2, 10, QChar(48)) + examples[k].name);
+        b->setObjectName("entry");
         b->setCheckable(true);
+        tabs->addWidget(b);
         group.addButton(b, k);
     }
+    tabs->addStretch();
+    QVBoxLayout root;
+    shell.addLayout(&root, 1);
+    root.setContentsMargins(18, 16, 18, 16);
+    root.setSpacing(15);
+    QHBoxLayout headingRow;
+    root.addLayout(&headingRow);
+    headingRow.setSpacing(16);
+    QLabel title, hint;
+    title.setStyleSheet("font-size:24px;font-weight:bold");
+    hint.setObjectName("hint");
+    hint.setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    hint.setStyleSheet("border-left:1px solid #38434c;padding-left:16px");
+    QCheckBox follow("同步源码");
+    follow.setChecked(true);
+    headingRow.addWidget(&title);
+    headingRow.addWidget(&hint, 1);
+    headingRow.addWidget(&follow);
     QHBoxLayout form;
+    form.setSpacing(12);
     root.addLayout(&form);
     QLineEdit input;
     input.setPlaceholderText("逗号分隔，最多 10 个整数");
     input.setMaxLength(400);
     QComboBox op;
+    op.setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    op.setMinimumWidth(128);
     QSpinBox index, value;
     index.setRange(1, 21);
     value.setRange(-999, 999);
-    QLabel position("位置"), number("数值");
+    QLabel position, number, mode("操作"), description;
     QPushButton run("生成步骤");
     run.setObjectName("primary");
-    QLabel description("初始数据");
-    form.addWidget(&description);
-    form.addWidget(&input, 1);
-    form.addWidget(&op);
-    form.addWidget(&position);
-    form.addWidget(&index);
-    form.addWidget(&number);
-    form.addWidget(&value);
-    form.addWidget(&run);
-    Diagram scene;
-    SourcePanel source;
+    auto field = [&](QLabel &label, QWidget &control, int stretch = 0) {
+        auto column = new QVBoxLayout;
+        column->setSpacing(5);
+        label.setObjectName("hint");
+        column->addWidget(&label);
+        column->addWidget(&control);
+        form.addLayout(column, stretch);
+    };
+    field(description, input, 1);
+    field(mode, op);
+    field(position, index);
+    field(number, value);
+    form.addWidget(&run, 0, Qt::AlignBottom);
     QHBoxLayout stage;
-    stage.addWidget(&scene, 2);
-    stage.addWidget(&source, 1);
     root.addLayout(&stage, 1);
-    QLabel caption, result;
-    caption.setTextFormat(Qt::PlainText);
-    caption.setStyleSheet("font-weight:bold;font-size:16px");
-    result.setStyleSheet("color:#057960");
-    root.addWidget(&caption);
-    root.addWidget(&result);
-    QSlider seek(Qt::Horizontal);
-    root.addWidget(&seek);
-    QHBoxLayout row;
-    root.addLayout(&row);
-    QCheckBox follow("同步源码");
-    follow.setChecked(true);
+    stage.setSpacing(14);
+    QFrame plot;
+    plot.setObjectName("panel");
+    QVBoxLayout chart(&plot);
+    chart.setContentsMargins(1, 1, 1, 1);
+    chart.setSpacing(0);
+    QHBoxLayout bar;
+    bar.setContentsMargins(15, 0, 15, 0);
+    QLabel chartTitle("▣  算法演示"), legend("<font color='#ffac5c'>●</font>  当前操作");
+    chartTitle.setStyleSheet("font-weight:bold");
+    chartTitle.setFixedHeight(44);
+    legend.setObjectName("hint");
+    bar.addWidget(&chartTitle);
+    bar.addStretch();
+    bar.addWidget(&legend);
+    chart.addLayout(&bar);
+    Diagram scene;
+    chart.addWidget(&scene, 1);
+    QLabel result;
+    result.setMinimumHeight(44);
+    result.setWordWrap(true);
+    result.setStyleSheet("padding:7px 14px;font:15px Consolas,'Microsoft YaHei';color:#c0f65b");
+    result.setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    chart.addWidget(&result);
+    SourcePanel source;
+    stage.addWidget(&plot, 64);
+    stage.addWidget(&source, 36);
+    source.setMinimumWidth(310);
     QObject::connect(&follow, &QCheckBox::toggled, &source, &QWidget::setVisible);
-    row.addWidget(&follow);
-    QPushButton reset("重置"), prev("上一步"), play("播放"), next("下一步"), save("导出事件 JSON");
+    QFrame dock;
+    dock.setObjectName("panel");
+    root.addWidget(&dock);
+    QVBoxLayout controls(&dock);
+    controls.setContentsMargins(18, 13, 18, 14);
+    controls.setSpacing(9);
+    QHBoxLayout status;
+    controls.addLayout(&status);
+    QLabel caption, eventLabel, stepNumber;
+    caption.setTextFormat(Qt::PlainText);
+    caption.setWordWrap(true);
+    caption.setStyleSheet("font-size:15px");
+    eventLabel.setStyleSheet("font:bold 14px Consolas;color:#c0f65b;background:#253223;padding:5px 10px;border-radius:6px");
+    stepNumber.setMinimumWidth(87);
+    stepNumber.setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    stepNumber.setStyleSheet("font:16px Consolas;color:#dce6ee");
+    status.setSpacing(10);
+    status.addWidget(&eventLabel);
+    status.addWidget(&caption, 1);
+    status.addWidget(&stepNumber);
+    QSlider seek(Qt::Horizontal);
+    controls.addWidget(&seek);
+    QHBoxLayout row;
+    row.setSpacing(10);
+    controls.addLayout(&row);
+    QPushButton reset("↶  重置"), prev("‹  上一步"), play("▶  播放"), next("下一步  ›"), save("↓  导出事件 JSON");
+    play.setMinimumWidth(106);
     play.setObjectName("primary");
     for (auto b : {&reset, &prev, &play, &next})
         row.addWidget(b);
@@ -546,7 +698,7 @@ int main(int argc, char **argv) {
     QJsonArray frames;
     auto stop = [&] {
         timer.stop();
-        play.setText("播放");
+        play.setText("▶  播放");
     };
     auto show = [&](int i) {
         if (frames.isEmpty())
@@ -556,11 +708,11 @@ int main(int argc, char **argv) {
         scene.data = f["data"].toObject();
         scene.complete = f["op"] == "complete";
         scene.update();
-        caption.setText(QString("%1 / %2    %3    ·    %4")
-                            .arg(i + 1)
-                            .arg(frames.size())
-                            .arg(f["op"].toString(), f["caption"].toString()));
-        result.setText("当前结构     " + scene.result());
+        stepNumber.setText(QString("%1 / %2").arg(i + 1).arg(frames.size()));
+        eventLabel.setText(f["op"].toString());
+        eventLabel.show();
+        caption.setText(f["caption"].toString());
+        result.setText("<font color='#9babb9'>当前结构</font>　" + scene.result().toHtmlEscaped());
         prev.setEnabled(i > 0);
         next.setEnabled(i + 1 < frames.size());
         if (!next.isEnabled())
@@ -577,7 +729,7 @@ int main(int argc, char **argv) {
         if (!next.isEnabled())
             seek.setValue(0);
         timer.start();
-        play.setText("暂停");
+        play.setText("Ⅱ  暂停");
     });
     QObject::connect(&next, &QPushButton::clicked, [&] {
         stop();
@@ -640,6 +792,8 @@ int main(int argc, char **argv) {
         scene.data = {};
         scene.update();
         caption.setText("正在读取仓颉事件…");
+        eventLabel.hide();
+        stepNumber.clear();
         result.clear();
         for (auto b : {&reset, &prev, &play, &next, &save})
             b->setEnabled(false);
@@ -716,6 +870,10 @@ int main(int argc, char **argv) {
                         auto a = scene.data["a"].toArray();
                         ok = ok && a[t - 1].toInt() <= a[t].toInt();
                     }
+                follow.click();
+                ok = ok && source.isHidden() && !plot.grab().isNull();
+                follow.click();
+                ok = ok && !source.isHidden() && source.matches(frames.last().toObject()["source"].toObject());
                 prev.click();
                 ok = ok && !scene.complete;
                 reset.click();
@@ -727,6 +885,7 @@ int main(int argc, char **argv) {
                 }
                 if (qEnvironmentVariableIsSet("LAB_SHOTS") && op.currentIndex() == 0) {
                     seek.setValue(frames.size() / 2);
+                    window.layout()->activate();
                     window.grab().save(qEnvironmentVariable("LAB_SHOTS") + "/qt-" + examples[k].kind +
                                        ".png");
                 }
@@ -742,11 +901,38 @@ int main(int argc, char **argv) {
     });
     QObject::connect(&group, &QButtonGroup::idClicked, [&](int k) {
         const auto &e = examples[k];
+        static const QStringList hints = {
+            "沿 head 读取 · 橙色为当前操作",
+            "绿色 next 向右 · 蓝色 prev 向左 · 0 表示空指针",
+            "后进先出 · 容量 10",
+            "从左至右为逻辑顺序 · 容量 10",
+            "链地址法 · 不重复插入 · 装填因子超过 1 前扩容",
+            "首元素作基准 · 紫色为基准 · 橙色为指针",
+            "大顶堆 · 数组与树同步 · 绿色为有序区",
+            "初始序列按层排列 · 位置 2p 为左子，2p+1 为右子",
+            "比较路径 · 双分支删除使用中序后继",
+            "BF = 左高 − 右高 · 支持 LL、LR、RL、RR",
+            "四阶 B 树 · 每页 1 至 3 键 · 分裂、借位、合并",
+            "红黑着色 · 黑色空叶省略 · 删除时修复双黑",
+            "有向图 · 紫色在栈，绿色已完成",
+            "有向图 · 同层同色 · 右侧为队列",
+            "有向图 · 依次输出零入度顶点，检查环",
+            "无向图 · 绿色为入树边 · 0 表示无前驱",
+            "无向图 · 按权取边，同色同集合",
+            "有向无环图 · 正推最早时间，逆推最迟时间",
+            "有向图 · 非负权 · 绿色为已确定，0 表示无前驱",
+            "有向图 · 每格为距离 / 下一跳，∞ 表示不可达",
+        };
+        title.setText(e.name);
+        hint.setText(hints[k]);
+        hint.setToolTip(hints[k]);
+        directory.ensureWidgetVisible(group.button(k), 0, 5);
+        legend.setVisible(k != 2 && k != 3 && k != 5 && k != 6);
         input.setText(e.input);
         value.setValue(e.value);
         index.setValue(k == 7 ? 6 : 2);
-        position.setText(k == 7 ? "层序位置" : "位置");
-        description.setText(k >= 12 ? "顶点数,起点-终点-权重,…" : "初始数据");
+        position.setText(k == 7 ? "层序位置" : "位置（从 1 起）");
+        description.setText(k >= 12 ? "顶点数，起点-终点-权重，…（权重 0–99）" : "初始数据 · 最多 10 个整数，逗号分隔");
         number.setText(k >= 12 ? "起点" : "数值");
         input.setToolTip(k >= 12
                              ? "1 至 7 个顶点，权重 0 至 99。Prim 与 Kruskal 使用无向图，其余使用有向图"

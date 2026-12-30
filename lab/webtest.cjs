@@ -103,6 +103,21 @@ const fs = require('node:fs');
         await page.fill('#values', 'a');
         await page.click('[type=submit]');
         assert.ok(await page.isDisabled('#play'));
+        await page.setViewportSize({ width: 390, height: 844 });
+        await generate(() => page.click('#single'));
+        const overflows = () => page.evaluate(() => {
+            const canvas = document.querySelector('.canvas');
+            return [document.body.scrollWidth > innerWidth, canvas.scrollWidth > canvas.clientWidth];
+        });
+        assert.deepEqual(await overflows(), [false, false]);
+        await page.click('#zoom');
+        assert.deepEqual(await overflows(), [false, true]);
+        await generate(() => page.click('#dijkstra'));
+        assert.deepEqual(await overflows(), [false, false]);
+        assert.equal(await page.locator('svg.stacked').count(), 1);
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await page.waitForSelector('svg.stacked', { state: 'detached' });
+        assert.deepEqual(await overflows(), [false, false]);
         assert.deepEqual(errors, []);
         console.log(count, 'operations passed with playback and export');
     } finally {
