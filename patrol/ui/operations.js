@@ -50,6 +50,12 @@ const operations = (() => {
                 return this.hasAttribute('stroke-dasharray') ? [5 / k, 4 / k].join(' ') : null;
             });
         plot.selectAll('path,circle').attr('vector-effect', 'non-scaling-stroke');
+        plot.selectAll('text')
+            .attr('font-size', 14 / k)
+            .style('stroke-width', 4 / k)
+            .attr('dy', function () {
+                return Number(this.dataset.offset) / k;
+            });
         plot.selectAll('circle').attr('r', function () {
             return Number(this.dataset.radius) / k;
         });
@@ -96,6 +102,16 @@ const operations = (() => {
             .attr('stroke', color)
             .attr('stroke-width', 2);
     }
+    function caption(p, text, offset) {
+        const [x, y] = project(p);
+        plot.append('text')
+            .attr('x', x)
+            .attr('y', y)
+            .attr('data-offset', offset)
+            .attr('text-anchor', 'middle')
+            .attr('fill', '#fff')
+            .text(text);
+    }
     function path(points, color, width, dash = null) {
         plot.append('path')
             .attr('d', d3.line()(points.map(project)))
@@ -111,42 +127,73 @@ const operations = (() => {
         current = robot;
         layer = group;
         const info = state.robots[robot.id];
-        el('tool-id').textContent = robot.id + '   /   ' + info.note;
-        el('events').textContent = info.actions.slice(0, 3).join('\n');
+        el('tool-id').textContent = info.note;
+        el('events').textContent = info.actions
+            .filter((x) => x !== info.note)
+            .slice(0, 2)
+            .join('\n');
         plot.selectAll('*').remove();
+        el('legend').textContent =
+            {
+                power: '青绿 · 已连通　 橙色 · 新增连接',
+                plan: '青绿 · 综合路线　橙色 · 距离优先',
+                collision: '橙色 · 行人　红色 · 相交行人',
+                journal: '橙色 · 当前记录位置',
+                space: '橙色 · 选中站点',
+                backtrack: '橙色 · 返航轨迹',
+            }[tool] || '实线 · 已走轨迹　虚线 · 规划路径';
+        if (tool === 'dispatch' && robot.queue.length) {
+            const stops = robot.queue.slice(robot.queue_index);
+            if (robot.cooperative) stops.push(...robot.queue.slice(0, robot.queue_index));
+            path([coord(robot), ...stops.map(coord)], '#c2fc56', 1.8, '5 6');
+            el('legend').textContent = '黄绿虚线 · 任务顺序　实线 · 已走轨迹';
+        }
         layer.attr('opacity', ['plan', 'power'].includes(tool) ? 0.28 : 1);
         layer
             .selectAll('text')
             .attr('display', ['plan', 'power'].includes(tool) ? 'none' : null);
         const item = info.log.current;
-        el('entry').textContent = [
-            `记录 ${item.seq} / ${info.log.count}　${item.kind}`,
-            item.name,
-            clock(item.at),
-            `坐标  ${item.x}, ${item.z}`,
-        ].join('\n');
+        if (tool === 'journal') {
+            const entry = el('entry');
+            entry.replaceChildren();
+            instruments.row(
+                entry,
+                'small',
+                '记录 ' + item.seq + ' / ' + info.log.count + '　' + item.kind
+            );
+            instruments.row(entry, 'strong', item.name);
+            instruments.row(entry, 'div', clock(item.at));
+            instruments.row(entry, 'code', 'X ' + item.x + '　Z ' + item.z);
+            const progress = instruments.row(entry, 'progress', '');
+            progress.max = info.log.count;
+            progress.value = item.seq;
+        }
         el('prev').disabled = !info.log.prev;
         el('next').disabled = !info.log.next;
-        el('stack').textContent =
-            `栈深 ${info.stack}　已弹出 ${info.popped}\n` +
-            info.trace
-                .slice(-3)
-                .reverse()
-                .map(([x, z], i) => `${i ? '　　' : '栈顶'}　${x}, ${z}`)
-                .join('\n');
+        if (tool === 'backtrack') instruments.stack(info);
         el('return').disabled = !info.stack || info.returning;
         el('cancel').disabled = !info.returning;
         const c = info.collision;
-        el('people-report').textContent =
-            `行人 ${state.people.length}　AVL 树高 ${c.height}\n横向候选 ${c.candidates}　相交 ${c.hits.length}\n最近一次避让　${info.hit || '暂无'}`;
-        if (tool === 'journal') mark(coord(item), '#db6200', 16);
-        if (tool === 'space') mark(coord(stations.get(chosen[2])), '#db6200', 15);
-        if (tool === 'backtrack') path([...info.trace, coord(robot)], '#c44718', 5);
-        if (tool === 'dispatch') mark(coord(stations.get(el('station').value)), '#165dc3', 9);
+        if (tool === 'collision') {
+            const box = el('people-report');
+            instruments.metrics(box, [
+                ['行人 ' + state.people.length, '树高 ' + c.height],
+                ['横向候选', c.candidates],
+                ['相交', c.hits.length],
+            ]);
+            instruments.row(box, 'p', '最近避让　' + (info.hit || '暂无'));
+        }
+        if (tool === 'journal') mark(coord(item), '#ffb65f', 16);
+        if (tool === 'space') mark(coord(stations.get(chosen[2])), '#ffb65f', 15);
+        if (tool === 'backtrack') path([...info.trace, coord(robot)], '#ff9c53', 5);
+        if (tool === 'dispatch') mark(coord(stations.get(el('station').value)), '#fff', 9);
         if (tool === 'plan' && route) {
-            path(route.weighted.path, '#057b66', 6);
+            path(route.weighted.path, '#45f7dc', 6);
             path(route.shortest.path, '#ee7716', 3, '6 4');
-            route.stops.forEach((s) => mark(coord(s), '#2348a1', 6));
+            route.stops.forEach((s, i) => {
+                mark(coord(s), '#ffffff', 6);
+                caption(coord(s), s.name || el(i ? 'to' : 'from').value, i ? -13 : 24);
+            });
         }
         if (tool === 'power') {
             const count = Number(el('edge-count').value);
@@ -154,21 +201,31 @@ const operations = (() => {
             for (const e of edges) {
                 path(
                     [coord(stations.get(e.a)), coord(stations.get(e.b))],
-                    e === edges.at(-1) ? '#e16a18' : '#087668',
+                    e === edges.at(-1) ? '#ffab53' : '#4aedc4',
                     3
                 );
             }
             for (const station of stations.values())
-                mark(coord(station), '#0c6b60', 4).append('title').text(station.name);
+                mark(coord(station), '#72ffdf', 4).append('title').text(station.name);
             const edge = edges.at(-1);
-            el('tree-count').textContent =
-                `${stations.size} 个站点　已选 ${count} / ${catalog.network.length} 条边\n累计估算 ${edge?.total || 0} 米　跳过 ${edge?.rejected || 0} 条成环边`;
+            if (edge) {
+                const a = coord(stations.get(edge.a)),
+                    b = coord(stations.get(edge.b));
+                caption(a, edge.a, a[1] < b[1] ? -14 : 24);
+                caption(b, edge.b, a[1] < b[1] ? 24 : -14);
+            }
+            instruments.metrics(el('tree-count'), [
+                ['已选边', count + ' / ' + catalog.network.length],
+                ['估算长度', (edge?.total || 0) + ' m'],
+                ['站点', stations.size],
+                ['跳过成环边', edge?.rejected || 0],
+            ]);
             el('edge-detail').textContent = edge
                 ? `${edge.a} — ${edge.b} · ${edge.meters} 米`
                 : '从最短的候选边开始';
         }
         state.people.forEach((p) =>
-            mark(coord(p), c.hits.includes(p.id) ? '#ce2925' : '#ab521b', 3)
+            mark(coord(p), c.hits.includes(p.id) ? '#ce2925' : '#ffbc64', 3)
         );
         scale(scaleFactor);
         if (switched) focus();
@@ -196,7 +253,12 @@ const operations = (() => {
             el('hierarchy').append(label);
             branch = branch.filter(([, p]) => p[depth] === chosen[depth]);
         }
-        el('address').textContent = branch[0][1].join(' › ');
+        const address = el('address');
+        address.replaceChildren();
+        branch[0][1].forEach((value, i) => {
+            if (i) address.append(' › ');
+            instruments.row(address, 'b', value);
+        });
     }
     async function call(url, body) {
         const response = await fetch(url, {
@@ -258,8 +320,10 @@ const operations = (() => {
         panels.forEach((panel, i) => {
             const tab = document.createElement('button');
             tab.textContent = names[i];
+            tab.prepend(instruments.icon(panel.id));
             tab.setAttribute('aria-pressed', String(panel.id === tool));
             tab.onclick = () => {
+                stopReplay();
                 tool = panel.id;
                 campusView.showMap(
                     ['journal', 'backtrack', 'space', 'collision', 'plan', 'power'].includes(
@@ -273,6 +337,7 @@ const operations = (() => {
                     btn.setAttribute('aria-pressed', String(tab === btn));
                 el('feedback').textContent = '';
                 panel.parentElement.scrollTop = 0;
+                if (tool === 'plan' && !route) plan(false);
                 repaint();
                 if (current) focus();
             };
@@ -287,7 +352,34 @@ const operations = (() => {
         const range = el('edge-count');
         range.max = catalog.network.length;
         range.value = range.max;
-        range.oninput = repaint;
+        let timer;
+        const replay = el('replay');
+        function stopReplay() {
+            clearInterval(timer);
+            timer = null;
+            replay.textContent = '自动回放';
+        }
+        replay.onclick = () => {
+            if (timer) {
+                stopReplay();
+                return;
+            }
+            if (range.value === range.max) range.value = 0;
+            repaint();
+            replay.textContent = '暂停回放';
+            timer = setInterval(() => {
+                range.stepUp();
+                repaint();
+                if (range.value === range.max) stopReplay();
+            }, 900);
+        };
+        window.addEventListener('hashchange', stopReplay);
+        range.oninput = () => {
+            stopReplay();
+            repaint();
+        };
+        for (const id of ['less', 'more', 'all-edges'])
+            el(id).addEventListener('click', stopReplay);
         el('less').onclick = () => {
             range.stepDown();
             repaint();
@@ -318,12 +410,17 @@ const operations = (() => {
                 if (apply) args.robot_id = robot;
                 route = await call('/api/navigation/global', args);
                 const { weighted: w, shortest: s } = route;
-                el('stats').textContent = [
-                    `距离优先　${s.meters} 米 · 代价 ${s.score}`,
-                    `综合路线　${w.meters} 米 · 代价 ${w.score}`,
-                    `最小堆 · 入堆 ${w.stats.pushes} / 出堆 ${w.stats.pops}`,
-                    `峰值 ${w.stats.peak} · 哈希判重命中 ${w.stats.duplicate_hits}`,
-                ].join('\n');
+                instruments.bars(el('stats'), [
+                    ['距离优先 · ' + s.meters + ' 米 / 代价', s.score],
+                    ['综合路线 · ' + w.meters + ' 米 / 代价', w.score],
+                ]);
+                const heap = instruments.row(el('stats'), 'section', '', 'heap');
+                instruments.metrics(heap, [
+                    ['入堆', w.stats.pushes],
+                    ['出堆', w.stats.pops],
+                    ['峰值', w.stats.peak],
+                    ['哈希判重', w.stats.duplicate_hits],
+                ]);
                 repaint();
                 focus();
                 return apply ? robot + ' 已出发，先前往起点' : '仅预览，两条路线可能重合';
@@ -345,13 +442,19 @@ const operations = (() => {
                     '/api/navigation/history?' +
                         new URLSearchParams({ start, end, station: el('filter').value })
                 );
-                el('records').textContent = [
-                    `命中 ${result.rows.length}${result.more ? '＋' : ''} 条`,
-                    ...result.plan,
-                    ...result.rows.map(
-                        (row) => `${clock(row.at_ms)} · ${row.robot} · ${row.station}`
-                    ),
-                ].join('\n');
+                const list = el('records');
+                list.replaceChildren();
+                instruments.row(
+                    list,
+                    'b',
+                    '命中 ' + result.rows.length + (result.more ? '＋' : '') + ' 条'
+                );
+                instruments.row(list, 'code', result.plan.join(' '));
+                for (const r of result.rows) {
+                    const line = instruments.row(list, 'div', '');
+                    instruments.row(line, 'b', r.station);
+                    instruments.row(line, 'small', r.robot + ' · ' + clock(r.at_ms));
+                }
             });
     }
     async function load() {

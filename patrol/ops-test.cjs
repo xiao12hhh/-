@@ -28,6 +28,16 @@ const base = 'http://127.0.0.1:18752';
         const scene = page.frameLocator('#scene');
         await scene.locator('canvas').waitFor();
         await page.waitForSelector('#loading', { state: 'hidden' });
+        await click('#cinema');
+        await page.waitForSelector('#patrol.theater');
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#patrol:not(.theater)');
+        await page.selectOption('#day', '黄昏');
+        await scene.locator('button.on', { hasText: '黄昏' }).waitFor({ state: 'attached' });
+        await page.waitForTimeout(1600);
+        await shot('evening');
+        await page.selectOption('#day', '日间');
+        await click('#align');
         await click('[data-view=near]');
         await scene
             .locator('button.primary', { hasText: '近距离第三人称' })
@@ -60,6 +70,13 @@ const base = 'http://127.0.0.1:18752';
         await page.waitForSelector('#stage:not(.expanded)');
         await click('#swap');
         await shot('power');
+        await click('#replay');
+        await page.waitForFunction(
+            () => Number(document.getElementById('edge-count').value) > 0
+        );
+        await click('#replay');
+        await wait('#replay', '自动回放');
+        await click('#all-edges');
         await click('#less');
         await wait('#tree-count', '15 / 16');
         await tab('A* 与堆');

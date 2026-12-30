@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const svg = d3.select('#stage figure svg');
 const map = svg.append('g');
-const colors = ['#087668', '#ba510e', '#5446bb'];
+const colors = ['#68cafa', '#c2fc56', '#ffa978'];
 const zoom = d3
     .zoom()
     .scaleExtent([1, 25])
@@ -12,10 +12,24 @@ const zoom = d3
     });
 svg.call(zoom);
 $('reset').onclick = () => svg.call(zoom.transform, d3.zoomIdentity);
-let selected = 0;
+let selected = 1;
 let fleet = [];
 let layer;
 let xy;
+const walls = [];
+function wallDistance({ x, z }) {
+    let nearest = Infinity;
+    for (const [a, b] of walls) {
+        const dx = b[0] - a[0],
+            dz = b[1] - a[1];
+        const t = Math.min(
+            1,
+            Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))
+        );
+        nearest = Math.min(nearest, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz));
+    }
+    return nearest;
+}
 let busy = false;
 let pending = null;
 const tracks = new Map();
@@ -33,14 +47,23 @@ function base(c) {
             .attr('stroke', stroke)
             .attr('stroke-width', w);
     }
-    rings.forEach((ring) => shape(ring, '#e3efea', '#aac7bd', 1.4));
+    rings.forEach((ring) => shape(ring, '#1c3036', '#385359', 1.4));
     for (const f of c.features.filter((feature) => feature.in_campus)) {
         const g = f.geometry;
         if (g.type === 'LineString') {
-            shape(g.coordinates, 'none', 'white', 4);
+            shape(g.coordinates, 'none', '#486266', 3);
         }
         if (g.type === 'Polygon') {
-            shape(g.coordinates[0], f.kind === 'building' ? '#c1d2d4' : '#bfdcc5', '#fff', 1);
+            if (f.kind === 'building') {
+                const ring = g.coordinates[0];
+                ring.forEach((a, i) => walls.push([a, ring[(i + 1) % ring.length]]));
+            }
+            shape(
+                g.coordinates[0],
+                f.kind === 'building' ? '#344951' : '#244444',
+                '#597075',
+                0.6
+            );
         }
     }
     operations.attach(map, xy, svg, zoom);
@@ -48,14 +71,16 @@ function base(c) {
 }
 function render() {
     const active = fleet[selected];
+    campusView.proximity(wallDistance(active));
+    $('status').classList.remove('offline');
     $('status').textContent =
-        `本地仿真 · ${fleet.filter((r) => r.status === '巡检中').length} 台巡检中 · ${new Date().toLocaleTimeString()}`;
+        `仿真在线　 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
     const groups = layer
         .selectAll('g')
         .data(fleet, (r) => r.id)
         .join('g');
-    const keys = fleet.flatMap((r) => r.queue.map((p) => JSON.stringify([p.x, p.z, p.name])));
-    $('audit').textContent = `${keys.length} 个任务 · ${new Set(keys).size} 个不同站点`;
+    const keys = fleet.flatMap((r) => r.queue.map((p) => p.name));
+    $('audit').textContent = `${keys.length} 个任务 · ${new Set(keys).size} 个站点`;
     groups.each(function (r, i) {
         const g = d3.select(this);
         const color = colors[i];
@@ -141,21 +166,37 @@ function render() {
         if (blocked && status === '巡检中') {
             displayStatus = plan?.reason === 'budget_exceeded' ? '规划中' : '路径受阻';
         }
+        this.append(instruments.icon('dog'));
         card.append('strong').text(id);
         card.append('em').text(displayStatus);
         const target = operations.home(id) ? '返航中' : queue[queueIndex]?.name || '默认路线';
-        card.append('div').text(`目标 · ${target}`);
+        card.append('div').text('→ ' + target);
+        if (id === active.id) {
+            $('unit').textContent = $('active-id').textContent = id;
+            $('target').textContent = '目标　' + target;
+            $('active-status').textContent = displayStatus;
+            $('feed').textContent = displayStatus + '　/　' + Math.round(battery) + '%';
+        }
         card.append('small')
             .text(Math.round(battery) + '%')
             .style('--charge', battery + '%');
     });
-    $('hint').textContent = `${active.id} · 深色标记当前目标`;
+    const index = active.queue_index;
+    const ordered = active.queue
+        .slice(index)
+        .concat(active.cooperative ? active.queue.slice(0, index) : []);
+    $('hint').textContent = ordered.length + ' 站';
     d3.select('#queue')
         .selectAll('span')
-        .data(active.queue)
+        .data(ordered)
         .join('span')
-        .attr('class', (p, i) => (i === active.queue_index ? 'active' : ''))
-        .text((p, i) => `${i + 1} ${p.category || ''} ${p.address || p.name}`);
+        .attr('class', (_, i) => (i === 0 ? 'active' : ''))
+        .each(function (p, i) {
+            this.replaceChildren();
+            instruments.row(this, 'i', String(i + 1).padStart(2, '0'));
+            instruments.row(this, 'b', p.address || p.name);
+            instruments.row(this, 'small', p.category || (i === 0 ? '当前目标' : '待巡检'));
+        });
     operations.draw(active, layer);
     $('go').disabled = fleet.every((r) => r.status !== '待命');
     $('pause').disabled = fleet.every((r) => r.status === '待命');
@@ -179,6 +220,7 @@ async function refresh(action) {
         fleet = await d3.json('/api/robots', { signal: AbortSignal.timeout(6000) });
         render();
     } catch (e) {
+        $('status').classList.add('offline');
         $('status').textContent = `连接异常，正在重试 · ${e.message}`;
     } finally {
         busy = false;

@@ -8,175 +8,209 @@
     <link rel="stylesheet" href="workspace.css" />
     <link rel="stylesheet" href="operations.css" />
     <header class="workspace">
-        <div class="brand"><i aria-hidden="true"></i>石大智巡 <small>昌平校区</small></div>
+        <div class="brand"><i data-icon="mark"></i>石大智巡</div>
         <nav aria-label="实验项目">
-            <a href="#lab">算法可视化</a>
-            <a href="#patrol">机器狗巡检</a>
+            <a href="#lab"><i data-icon="lab"></i>算法可视化</a
+            ><a href="#patrol"><i data-icon="dog"></i>机器狗巡检</a>
         </nav>
-        <div class="location"><span id="status">正在连接仿真服务…</span></div>
+        <div class="location"><i data-icon="pin"></i>昌平校区</div>
+        <div id="status">连接中</div>
     </header>
     <div id="lab" hidden>
         <div id="notice" role="status">正在连接仓颉实验服务…</div>
         <iframe id="algorithms" title="20 项算法可视化" hidden></iframe>
     </div>
     <main id="patrol">
-        <section>
-            <h1>三机协同巡检</h1>
-            <div id="audit"></div>
-            <div class="actions">
-                <button id="go" disabled>开始巡检</button
-                ><button id="pause" disabled>暂停全部</button>
-            </div>
-        </section>
         <div id="tools" aria-label="巡检应用"></div>
-        <article>
-            <div class="visual">
-                <div id="stage">
-                    <div id="campus">
-                        <iframe
-                            id="scene"
-                            title="昌平校区 3D 实景仿真"
-                            allowfullscreen
-                        ></iframe>
-                        <div id="loading">正在加载校园模型…</div>
-                        <div id="cameras">
-                            <button data-view="wide" aria-pressed="true">全景</button
-                            ><button data-view="near">跟随</button
-                            ><button data-view="eye">第一视角</button>
-                        </div>
-                        <a class="full" href="/?m=robot" target="_blank" rel="noopener"
-                            >完整校园 ↗</a
-                        >
+
+        <div class="visual">
+            <div id="stage">
+                <div id="campus">
+                    <iframe id="scene" title="昌平校区 3D 实景仿真" allowfullscreen></iframe>
+                    <div id="loading">正在加载校园模型…</div>
+                    <div class="osd">
+                        <span id="feed">巡检仿真</span><strong id="unit">SPOT-02</strong
+                        ><span id="target"></span
+                        ><small id="wall-note" hidden> · 近墙隐藏建筑</small>
                     </div>
-                    <figure>
-                        <div class="bar">
-                            <b>巡检地图</b><button id="fit">巡检范围</button
-                            ><button id="reset">全览</button>
-                        </div>
-                        <svg
-                            viewBox="0 0 800 520"
-                            aria-label="三台机器狗实时位置与分区站点"
-                        ></svg>
-                        <small
-                            >● 巡检站　◎ 机器狗　━━ 已行轨迹　┄┄
-                            规划路径　｜　位置来自本地仿真</small
+                    <div id="cameras">
+                        <button data-view="near" aria-pressed="true">
+                            <i data-icon="focus"></i>跟随
+                        </button>
+                        <button data-view="eye"><i data-icon="eye"></i>第一视角</button>
+                        <button data-view="wide"><i data-icon="cube"></i>全景</button>
+                    </div>
+                    <div class="lens">
+                        <button id="align" title="回正镜头" aria-label="回正镜头">
+                            <i data-icon="backtrack"></i>
+                        </button>
+                        <label
+                            ><i data-icon="sun"></i
+                            ><select id="day" aria-label="校园光照">
+                                <option>日间</option>
+                                <option>晨光</option>
+                                <option>黄昏</option>
+                                <option>夜景</option>
+                            </select></label
                         >
-                    </figure>
-                    <button id="swap" title="切换主视图">放大地图</button>
+                        <button
+                            id="cinema"
+                            title="切换沉浸模式"
+                            aria-label="切换沉浸模式"
+                            aria-pressed="false"
+                        >
+                            <i data-icon="expand"></i>
+                        </button>
+                        <a
+                            href="/?m=robot&amp;v=twin"
+                            target="_blank"
+                            rel="noopener"
+                            title="打开完整校园"
+                            aria-label="打开完整校园"
+                            ><i data-icon="link"></i
+                        ></a>
+                    </div>
                 </div>
-                <div id="fleet" aria-label="选择机器狗"></div>
+                <figure>
+                    <div class="bar">
+                        <b>巡检地图</b><button id="fit">巡检范围</button
+                        ><button id="reset">全览</button>
+                    </div>
+                    <svg viewBox="0 0 800 520" aria-label="三台机器狗实时位置与分区站点"></svg>
+                    <small id="legend">实线 · 已走轨迹　虚线 · 规划路径</small>
+                </figure>
+                <button id="swap" title="切换主视图">
+                    <i data-icon="expand"></i><span>巡检地图</span>
+                </button>
             </div>
-            <aside>
-                <div id="tool-id">巡检控制</div>
-                <div class="tool" id="dispatch">
-                    <h2>任务调度</h2>
-                    <p>常规任务排到队尾。模拟紧急事件立即出发，处理后继续原任务。</p>
-                    <label>目标点位<select id="station"></select></label>
-                    <div class="actions">
-                        <button data-category="常规">常规追加</button
-                        ><button data-category="火情">火情抢占</button
-                        ><button data-category="冲突">冲突抢占</button>
-                    </div>
-                    <h3>巡检队列</h3>
-                    <p id="hint"></p>
-                    <div id="queue"></div>
-                    <div id="events"></div>
+            <div class="fleet-head">
+                <h2>巡检编队</h2>
+                <span id="audit"></span>
+                <div class="commands">
+                    <button id="go" disabled><i data-icon="play"></i>开始巡检</button
+                    ><button id="pause" disabled><i data-icon="pause"></i>暂停全部</button>
                 </div>
-                <div class="tool" id="journal" hidden>
-                    <h2>双向巡检日志</h2>
-                    <p>
-                        启动后按实际到站顺序追加。切换前驱或后继可在地图定位，查看记录不会移动机器狗。
-                    </p>
-                    <div id="entry" class="metric"></div>
-                    <div class="actions">
-                        <button id="prev" data-cmd="prev">← 上一站</button
-                        ><button id="next" data-cmd="next">下一站 →</button
-                        ><button data-cmd="latest">最新</button>
-                    </div>
+            </div>
+            <div id="fleet" aria-label="选择机器狗"></div>
+        </div>
+        <aside>
+            <div class="unit-head">
+                <div id="active-id"></div>
+                <span id="active-status"></span>
+            </div>
+            <div class="tool" id="dispatch">
+                <h2>任务调度</h2>
+                <p>常规任务追加到队尾，紧急任务优先执行。</p>
+                <label>目标点位<select id="station"></select></label>
+                <div class="actions">
+                    <button data-category="常规"><i data-icon="plus"></i>追加任务</button
+                    ><button data-category="火情"><i data-icon="fire"></i>火情抢占</button
+                    ><button data-category="冲突"><i data-icon="alert"></i>冲突抢占</button>
                 </div>
-                <div class="tool" id="backtrack" hidden>
-                    <h2>轨迹栈返航</h2>
-                    <p>每次移动前保存坐标，返程逐步出栈。遇障等待，低电量时优先回充。</p>
-                    <div id="stack" class="metric"></div>
-                    <div class="actions">
-                        <button id="return" data-cmd="return">原路返航</button
-                        ><button id="cancel" data-cmd="cancel">终止返航</button>
-                    </div>
+                <h3>巡检队列<small id="hint"></small></h3>
+                <div id="queue"></div>
+            </div>
+            <div class="tool" id="journal" hidden>
+                <h2>双向巡检日志</h2>
+                <p>
+                    启动后按实际到站顺序追加。切换前驱或后继可在地图定位，查看记录不会移动机器狗。
+                </p>
+                <div id="entry" class="metric"></div>
+                <div class="actions">
+                    <button id="prev" data-cmd="prev">← 上一站</button
+                    ><button id="next" data-cmd="next">下一站 →</button
+                    ><button data-cmd="latest">最新</button>
                 </div>
-                <div class="tool" id="space" hidden>
-                    <h2>空间二叉树</h2>
-                    <p>
-                        左孩子指向下级，右孩子指向同级。楼层与房间为模拟目录，导航到所在建筑的室外站点。
-                    </p>
-                    <div id="hierarchy"></div>
-                    <p id="address"></p>
-                    <button id="send-space">追加到巡检队尾</button>
+            </div>
+            <div class="tool" id="backtrack" hidden>
+                <h2>轨迹栈返航</h2>
+                <p>每次移动前保存坐标，返程逐步出栈。遇障等待，低电量时优先回充。</p>
+                <div id="stack" class="metric"></div>
+                <div class="actions">
+                    <button id="return" data-cmd="return">原路返航</button
+                    ><button id="cancel" data-cmd="cancel">终止返航</button>
                 </div>
-                <div class="tool" id="collision" hidden>
-                    <h2>行人避碰 · AVL</h2>
-                    <p>
-                        按横坐标筛选候选行人，再判断到下一步运动线段的距离。命中时让机器狗重新规划。
-                    </p>
-                    <div id="people-report" class="metric"></div>
-                    <div class="actions">
-                        <button data-cmd="people">生成 36 名行人</button
-                        ><button data-cmd="clear">清除模拟行人</button>
-                    </div>
+            </div>
+            <div class="tool" id="space" hidden>
+                <h2>空间二叉树</h2>
+                <p>
+                    左孩子指向下级，右孩子指向同级。楼层与房间为模拟目录，导航到所在建筑的室外站点。
+                </p>
+                <div id="hierarchy"></div>
+                <p id="address"></p>
+                <button id="send-space">追加到巡检队尾</button>
+            </div>
+            <div class="tool" id="collision" hidden>
+                <h2>行人避碰 · AVL</h2>
+                <p>
+                    按横坐标筛选候选行人，再判断到下一步运动线段的距离。命中时让机器狗重新规划。
+                </p>
+                <div id="people-report" class="metric"></div>
+                <div class="actions">
+                    <button data-cmd="people">生成 36 名行人</button
+                    ><button data-cmd="clear">清除模拟行人</button>
                 </div>
-                <div class="tool" id="power" hidden>
-                    <h2>充电网络 · Kruskal</h2>
-                    <p>
-                        全部站点作为候选接线点，按平面直线距离估算铺线长度。仅为布线示意，不表示机器狗通行路线。
-                    </p>
-                    <div class="metric" id="tree-count"></div>
-                    <input type="range" min="0" id="edge-count" aria-label="已选边数" />
-                    <div class="actions">
-                        <button id="less">上一步</button><button id="more">下一步</button
-                        ><button id="all-edges">完整网络</button>
-                    </div>
-                    <p id="edge-detail"></p>
+            </div>
+            <div class="tool" id="power" hidden>
+                <h2>充电网络 · Kruskal</h2>
+                <p>
+                    全部站点作为候选接线点，按平面直线距离估算铺线长度。仅为布线示意，不表示机器狗通行路线。
+                </p>
+                <div class="metric" id="tree-count"></div>
+                <input type="range" min="0" id="edge-count" aria-label="已选边数" />
+                <button id="replay">自动回放</button>
+                <div class="actions">
+                    <button id="less">上一步</button><button id="more">下一步</button
+                    ><button id="all-edges">完整网络</button>
                 </div>
-                <div class="tool" id="plan" hidden>
-                    <h2>全局规划 · A* 与最小堆</h2>
-                    <p>按距离和非道路惩罚比较路径。地图青色为综合路线，橙色虚线为距离优先。</p>
-                    <div class="fields">
-                        <label>起点<select id="from"></select></label
-                        ><label>终点<select id="to"></select></label>
-                    </div>
-                    <label
-                        >非道路代价倍率<select id="factor">
-                            <option>2</option>
-                            <option>3</option>
-                            <option>4</option>
-                        </select></label
-                    >
-                    <div class="actions">
-                        <button id="compare">比较路线</button
-                        ><button id="apply">替换队列并出发</button>
-                    </div>
-                    <div id="stats"></div>
+                <p id="edge-detail"></p>
+            </div>
+            <div class="tool" id="plan" hidden>
+                <h2>全局规划 · A* 与最小堆</h2>
+                <p>按距离和非道路惩罚比较路径。地图青色为综合路线，橙色虚线为距离优先。</p>
+                <div class="fields">
+                    <label>起点<select id="from"></select></label
+                    ><label>终点<select id="to"></select></label>
                 </div>
-                <div class="tool" id="history" hidden>
-                    <h2>到站历史 · B 树索引</h2>
-                    <p>按时间区间和站点查询 SQLite 到站记录，显示实际使用的索引。</p>
-                    <label>站点<select id="filter"></select></label>
-                    <div class="fields">
-                        <label>起始（含）<input type="datetime-local" id="since" /></label
-                        ><label>结束（不含）<input type="datetime-local" id="until" /></label>
-                    </div>
-                    <button id="lookup">查询到站历史</button>
-                    <div id="records"></div>
+                <label
+                    >非道路代价倍率<select id="factor">
+                        <option>2</option>
+                        <option>3</option>
+                        <option>4</option>
+                    </select></label
+                >
+                <div class="actions">
+                    <button id="compare">比较路线</button
+                    ><button id="apply">替换队列并出发</button>
                 </div>
-                <div role="status" id="feedback"></div>
-            </aside>
-        </article>
-        <details>
-            <summary>分区原理 · AVL 树</summary>
-            <p>
-                按横坐标、纵坐标和站名排序，中序遍历得到从西到东的站点序列，再按站数切成三段。每台机器狗循环访问自己的分区。
-            </p>
-        </details>
+                <div id="stats"></div>
+            </div>
+            <div class="tool" id="history" hidden>
+                <h2>到站历史 · B 树索引</h2>
+                <p>按时间区间和站点查询 SQLite 到站记录，显示实际使用的索引。</p>
+                <label>站点<select id="filter"></select></label>
+                <div class="fields">
+                    <label>起始（含）<input type="datetime-local" id="since" /></label
+                    ><label>结束（不含）<input type="datetime-local" id="until" /></label>
+                </div>
+                <button id="lookup">查询到站历史</button>
+                <div id="records"></div>
+            </div>
+            <div role="status" id="feedback"></div>
+            <section class="activity">
+                <h3><i data-icon="pulse"></i>巡检动态</h3>
+                <div id="tool-id">等待巡检</div>
+                <div id="events"></div>
+            </section>
+            <details>
+                <summary>分区原理 · AVL 树</summary>
+                <p>
+                    按坐标与站名排序，中序遍历得到由西到东的站点序列，再按站数分成三段，三台机器狗各巡检一个分区。
+                </p>
+            </details>
+        </aside>
     </main>
+    <script src="instruments.js"></script>
     <script src="workspace.js"></script>
     <script src="d3.min.js"></script>
     <script src="operations.js"></script>
